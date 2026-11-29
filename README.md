@@ -4,7 +4,14 @@ CABLE (Causal Alignment of Band-Limited EEG) aligns each subject's EEG to its ow
 
 SUBMITTED [COSYNE 2027]
 
-**Paper:** [`paper/CABLE_COSYNE2027.pdf`](paper/CABLE_COSYNE2027.pdf)
+**Full paper (arXiv preprint):** [`paper/full/CABLE_full_paper.pdf`](paper/full/CABLE_full_paper.pdf), with its LaTeX source,
+figure scripts and the data behind every number in [`paper/full/`](paper/full/).
+**COSYNE abstract:** [`paper/CABLE_COSYNE2027.pdf`](paper/CABLE_COSYNE2027.pdf)
+
+The full paper adds what the abstract left out: a second external dataset (ds000116, an oddball task, where CABLE still
+beats NeuroBOLT but ties MEL), NeuroBOLT's intra-scan protocol, subject-level statistics for the fresh splits, the
+registered fMRI-to-EEG benchmark (where deep models are 0.01-0.03 better), the development log including nulls, and the
+follow-up evaluations summarized below. The evaluation plan and its amendments are in [`protocols/`](protocols/).
 
 ## Figures
 
@@ -85,6 +92,17 @@ modal run experiments/bridge009/b9nb3.py --prep && modal run experiments/bridge0
 modal run experiments/bridge009/b9nbzs.py --prep && modal run experiments/bridge009/b9nbzs.py   # NeuroBOLT zero-shot
 ```
 
+### 4b. Second external dataset ds000116 (full paper)
+
+```bash
+modal run experiments/bridge009/b9ds116.py --stage eeg  # BCG removal, resampling (then --stage fmri, --stage feat3)
+python experiments/bridge009/b9splits4.py               # 6 subject-grouped folds -> results/c4_folds.json (committed)
+modal run experiments/bridge009/b9c4.py                 # CABLE and MEL, within-dataset + zero-shot (TR 2.0)
+modal run experiments/bridge009/b9nb4.py --prep && modal run experiments/bridge009/b9nb4.py       # NeuroBOLT in-dataset
+modal run experiments/bridge009/b9nbzs4.py --prep && modal run experiments/bridge009/b9nbzs4.py   # NeuroBOLT zero-shot
+python experiments/bridge009/b9analyze4.py              # -> results/c4_summary.json
+```
+
 ### 5. Data efficiency, development ablations, reverse direction
 
 ```bash
@@ -100,6 +118,19 @@ modal run experiments/bridge009/b9fm.py                 # frozen LaBraM embeddin
                                                         #   b9feat3.py, b9phys.py)
 modal run experiments/bridge008/b8rev.py                # fMRI -> EEG band power, leave one subject out
 modal run experiments/reverse_controls/revctl.py        # global-signal controls and circular-shift null
+modal run experiments/bridge009/b9shift.py              # oracle timing shifts (diagnostic)
+modal run experiments/bridge009/b9intra.py --scope dev  # per-scan calibration (diagnostic)
+modal run experiments/bridge009/b9tstack.py             # stacking of member predictions (development)
+```
+
+The full development log (every configuration tried, including failures) is `experiments/bridge009/results/dev_log.jsonl`.
+
+### 5b. Registered fMRI-to-EEG benchmark (full paper)
+
+```bash
+modal run experiments/bridge010/b10prep.py
+modal run experiments/bridge010/b10run.py --sets S1,S2,S3 --methods ours,mlp,tcn,gru,transformer,transcoder
+cd experiments/bridge010 && python b10analyze.py        # -> results/b10_summary.json
 ```
 
 The development ablation values plotted in Fig. 2A are recorded in `figures/make_fig_data.py`.
@@ -127,14 +158,26 @@ python figures/plot_figures.py              # -> figures/figure1.png, figures/fi
 exactly. The score files behind the paper's numbers are committed under `experiments/bridge009/results/` and
 `experiments/bridge008/results/`.
 
+### 7. The full paper
+
+```bash
+cd paper/full
+python collect_paper_data.py ../../experiments/bridge009/results/nb_preds   # -> paper_data.json (committed)
+python make_figures.py                                                    # -> figures/fig1-5.pdf (needs matplotlib)
+pdflatex main.tex && pdflatex main.tex                                    # main.bbl is committed; or: tectonic main.tex
+```
+
 ## Repository layout
 
 ```
-paper/                      the submitted abstract (PDF)
+paper/                      the COSYNE abstract (PDF)
+paper/full/                 the full paper: PDF, LaTeX source, figure scripts, paper_data.json
+protocols/                  the evaluation plan with its time-stamped amendments, and the development/confirmation record
 figures/                    figures, the data behind them, and the scripts that draw them
 experiments/bridge003-008/  shared library and NeuroBOLT feature extraction; reverse direction (b8rev.py)
 experiments/bridge009/      CABLE (b9lib.py, b9confirm.py), MEL reimplementation, NeuroBOLT re-runs,
                             external dataset, analysis; results/ holds the scores used in the paper
+experiments/bridge010/      registered fMRI -> EEG benchmark (ridge vs MLP, TCN, GRU, Transformer, transcoder)
 experiments/reverse_controls/  controls for the fMRI -> EEG result
 FOLLOWUP.md                 independent follow-up validation: results, caveats and limits
 followup/                   reports, result files and protocols behind FOLLOWUP.md, with a SHA-256 manifest
@@ -142,4 +185,4 @@ followup/                   reports, result files and protocols behind FOLLOWUP.
 
 ## Credits
 
-Tejas Bharadwaj, Guhan Venkatachalapathi, Unnat Parsana, Ashay Sarda, Vihaan Shringi
+Full paper: Guhan Venkat, Tejas Bharadwaj, Unnat Parsana, Ashay Sarda, Vihaan Shringi, Raigne Yongbin Kim (Presonance)

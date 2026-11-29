@@ -1,0 +1,459 @@
+\documentclass[11pt]{article}
+
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[font=small,labelfont=bf,labelsep=period,justification=justified,singlelinecheck=false]{caption}
+\usepackage[authoryear,round,sort]{natbib}
+\usepackage{xurl}
+\usepackage[hidelinks,pdftitle={CABLE: causal per-subject alignment of EEG enables linear prediction of regional BOLD activity in unseen individuals}]{hyperref}
+
+\setlength{\parskip}{0pt}
+\linespread{1.04}
+\renewcommand{\floatpagefraction}{0.85}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\textfraction}{0.08}
+\captionsetup[table]{skip=4pt}
+\captionsetup[figure]{skip=4pt}
+\newcommand{\cable}{CABLE}
+\newcommand{\minus}{\ensuremath{-}}
+
+\title{\textbf{CABLE: causal per-subject alignment of EEG enables linear prediction of regional BOLD activity in unseen individuals}}
+
+\author{Guhan Venkat \and Tejas Bharadwaj \and Unnat Parsana \and Ashay Sarda \and Vihaan Shringi \and Raigne Yongbin Kim\\[6pt]
+\normalsize Presonance}
+\date{}
+
+\begin{document}
+\vspace*{-3em}
+{\let\newpage\relax\maketitle}
+
+\begin{abstract}
+\noindent Simultaneous EEG--fMRI shows that scalp rhythms carry information about slow fluctuations of the blood-oxygen-level-dependent (BOLD) signal, but models that predict BOLD from EEG transfer poorly to people outside their training set. Recent models for this task are deep networks, including a fine-tuned EEG foundation model. We introduce CABLE (Causal Alignment of Band-Limited EEG), a linear model in which each subject's EEG is first aligned to itself: within each frequency band, the signal is whitened by that subject's running spatial covariance, estimated only from earlier samples, so a new subject needs no fMRI, labels or calibration. Ridge regressions then map lagged spectral and covariance features to seven regional BOLD signals. In a prespecified evaluation on the public NeuroBOLT dataset (22 subjects, eyes-closed rest), on identical subject-disjoint splits, CABLE reached $r = 0.41$, against 0.30 for NeuroBOLT and 0.35 for a reimplementation of MEL, and it beat NeuroBOLT for all 22 subjects when each was held out. On an external resting-state dataset from another site, scanner and cap (33 adults), CABLE again led (0.37 vs.\ 0.28 and 0.32), and trained without any of those data it matched NeuroBOLT trained on them. On a task dataset (17 adults), CABLE remained ahead of NeuroBOLT (0.20 vs.\ 0.15) but did not differ from MEL. Alignment gave the largest single gain; nonlinear readouts and foundation-model embeddings added at most 0.01. Run in reverse, the same readout predicted held-out subjects' slow EEG band-power fluctuations from regional fMRI ($r = 0.34$; 0.45 for alpha power), although deep networks were modestly better in that direction. After per-subject alignment, the EEG--BOLD mapping shared across people at rest appears close to linear, though what it captures is mostly state-related and accuracy varied widely in later cohorts.
+\end{abstract}
+
+\vspace{0.5em}
+\noindent\textbf{Keywords:} simultaneous EEG--fMRI; EEG-to-fMRI synthesis; domain adaptation; Riemannian alignment; ridge regression; cross-subject generalization
+
+%==========================================================================================================
+\section{Introduction}
+
+EEG and fMRI measure different consequences of the same neural activity. Scalp EEG records summed postsynaptic currents with millisecond resolution, is inexpensive and can be worn outside the laboratory, but it resolves deep structures poorly. BOLD fMRI \citep{ogawa1990brain} localizes activity throughout the brain, including the thalamus and basal ganglia, but it is slow, costly and confined to the scanner. Recording both at once has shown that the two signals are coupled even in the absence of a task \citep{ritter2006simultaneous,huster2012methods,jorge2014eeg,abreu2018eeg}. Fluctuations in alpha power covary negatively with occipital and parietal BOLD and positively with the thalamus \citep{goldman2002simultaneous,moosmann2003correlates,demunck2007hemodynamic}; each resting-state network has a characteristic spectral signature \citep{laufs2003electroencephalographic,mantini2007electrophysiological}; and EEG indices of vigilance track the amplitude of the global BOLD signal \citep{wong2013amplitude,chang2016tracking,falahpour2018template,liu2018subcortical}. These relationships are consistent with the close link between BOLD and local field potentials \citep{logothetis2001neurophysiological}.
+
+If BOLD could be predicted from EEG accurately in people who were never scanned, EEG could stand in for fMRI in settings where a scanner is impractical. Early work learned regression models, or ``fingerprints'', from simultaneous recordings and used them to estimate activity in deep regions such as the amygdala for neurofeedback \citep{meirhasson2014eeg,keynan2019electrical}. More recent models are deep networks. Some learn bidirectional mappings between the modalities \citep{liu2022transcoding} or interpretable deep decoders \citep{kovalev2022fmri}. NeuroBOLT \citep{li2024neurobolt} fine-tunes LaBraM, an EEG foundation model pretrained on thousands of hours of recordings \citep{jiang2024labram}, together with multi-scale spectral features, to predict regional BOLD; UnEBOLT \citep{li2026unebolt} and UniEFS \citep{li2026unifs} extend this line to joint translation of many regions and to state-aware synthesis; and MEL \citep{liu2026mel} feeds band-power tokens that preserve electrode coordinates to neural-network readouts. In the published NeuroBOLT evaluation, accuracy was higher when the test data came from later in the training scans ($r = 0.53$) than when they came from unseen subjects ($r = 0.47$). The second number is the one that matters if EEG is to replace fMRI in people who were never scanned.
+
+Generalizing to new people is hard because the same neural activity reaches the scalp differently in different heads. Skull thickness and conductivity, cortical folding, electrode positions, contact impedance and residual scanner artifacts all change how sources mix and scale at the electrodes \citep{nunez2006electric,vorwerk2014guideline}. To a model trained on other people, these differences appear as a shift in the input distribution. Brain--computer interface research faced the same problem and addressed it with covariance-based alignment: each subject's data are re-centered so that their mean spatial covariance becomes the identity, either on the Riemannian manifold of covariance matrices \citep{barachant2012multiclass,zanini2018transfer,congedo2017riemannian,rodrigues2019riemannian} or in Euclidean space \citep{he2020transfer}. Related harmonization methods improve regression from M/EEG covariances across sites and devices \citep{sabbagh2020predictive,mellot2023harmonizing}. These methods are usually applied offline, with reference statistics computed from a whole session, and in a continuous prediction task such statistics would carry information from the future into the input \citep{kapoor2023leakage}.
+
+Here we asked whether the difficulty of predicting BOLD from EEG in new people comes mainly from subject-specific EEG statistics rather than from a nonlinear EEG--BOLD relationship. If so, a causal per-subject alignment followed by a linear readout should generalize better than deep networks. We built CABLE (Causal Alignment of Band-Limited EEG) to test this. CABLE aligns each subject's EEG to that subject's own running reference, estimated only from samples recorded earlier in the session, and reads out regional BOLD with an ensemble of ridge regressions. We compared it with NeuroBOLT, run from its released code, and with MEL, reimplemented from its description, on identical subject-disjoint splits of the NeuroBOLT dataset and on two external datasets, under an evaluation plan written down before any confirmatory score was computed. We then asked what produces the gain, where the remaining error lies, and whether the same readout can be run from fMRI to EEG.
+
+%==========================================================================================================
+\section{Methods}
+
+\subsection{Datasets}
+
+\paragraph{NeuroBOLT dataset.} The main dataset is the simultaneous EEG--fMRI data released with NeuroBOLT \citep{li2024neurobolt}: 29 eyes-closed resting-state scans from 22 adults (15 subjects contributed one scan and 7 contributed two). Each scan contains 575 volumes acquired with a repetition time (TR) of 2.1~s (about 20~min), about 9.7~h in total. The released EEG files are sampled at 250~Hz and contain, besides the scalp electrodes, ocular, muscle and cardiac channels and, in 17 scans, four carbon-wire-loop motion sensors \citep{vandermeer2016carbon}. We used the 26 scalp channels that NeuroBOLT uses (Fp1, Fp2, Fpz, F3, F4, F7, F8, Fz, FT9, FT10, C3, C4, Cz, T7, T8, TP9, TP10, P3, P4, P7, P8, Pz, POz, O1, O2, Oz), selected by an explicit allow-list. In all 29 files, EEG time zero coincides with the first volume trigger. The targets are the seven regional BOLD signals that NeuroBOLT predicts, taken from the DiFuMo-64 atlas \citep{dadi2020fine}: cuneus, Heschl's gyrus, anterior middle frontal gyrus (MFG), anterior precuneus, putamen, thalamus and the global signal.
+
+\paragraph{External dataset 1: OpenNeuro ds003768.} This dataset contains simultaneous 32-channel EEG and fMRI from 33 adults recorded at a different site, on a different scanner and with a different electrode cap \citep{gu2022orderly,gu2023data,markiewicz2021openneuro}. We used the two 10-min eyes-closed resting-state runs of each participant (286 volumes, TR 2.1~s). We preprocessed the raw data with open-source tools and froze the pipeline before computing any quantity that related EEG to fMRI. Gradient artifacts were removed from the 5-kHz EEG by average artifact subtraction over 31 neighboring volumes, after sub-sample alignment of the epochs, followed by optimal-basis-set cleaning of the residuals \citep{allen2000method,niazy2005removal}; the data were then notch-filtered at the slice frequency and its harmonics, low-pass filtered at 70~Hz and resampled to 250~Hz. Ballistocardiogram artifacts were removed by optimal basis sets fitted to heartbeat epochs detected in the electrocardiogram \citep{niazy2005removal}. The fMRI data were corrected for slice timing and head motion; the anatomical image was registered to the MNI152NLin2009cAsym template from TemplateFlow \citep{ciric2022templateflow} with ANTs \citep{avants2008symmetric}, and the DiFuMo-64 maps were warped into each run's functional space. After 3-mm smoothing, regional series were estimated with nilearn \citep{abraham2014machine} while regressing out six motion parameters, their derivatives and polynomial trends up to fourth order (as NeuroBOLT detrends); the global signal was the mean of the cleaned data within the brain mask. Runs were excluded, by a rule set before any EEG--fMRI quantity was computed, if maximum framewise displacement \citep{power2012spurious} exceeded 3~mm or its mean exceeded 0.5~mm. One run lacked EEG and one was excluded for motion (maximum displacement 19.5~mm), leaving 64 runs from all 33 participants. The cap has 30 scalp electrodes. For models that require NeuroBOLT's channel layout we created a 26-channel version with the 22 shared electrodes and spherical-spline interpolation \citep{perrin1989spherical} of FPz, POz, FT9 and FT10 (``VU-26'').
+
+\paragraph{External dataset 2: OpenNeuro ds000116.} This dataset contains simultaneous EEG--fMRI from 17 adults performing auditory and visual oddball tasks, three runs per task of 170 volumes each (TR 2.0~s, 5.7~min) \citep{walz2013simultaneous}. We added it because it is the external dataset named in the MEL preprint, and we fixed its analysis in an amendment to the plan before computing any EEG--fMRI quantity on it. We started from the authors' gradient-corrected EEG (34 electrodes derived from 43 bipolar pairs and re-referenced), removed ballistocardiogram artifacts by optimal basis sets using the electrocardiogram, low-pass filtered at 70~Hz and resampled to 250~Hz. fMRI was processed as for ds003768 with the authors' slice order. One run was excluded for motion (mean displacement 0.66~mm), leaving 101 runs. The VU-26 version comprised 20 shared electrodes and interpolated FPz, POz, FT9, FT10, TP9 and TP10.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1.pdf}
+\caption{\textbf{CABLE.} \textbf{a}, Pipeline. Spectral and spatial covariance features are computed from windows that end at each 0.8-s bin edge; each subject's features are aligned to that subject's own running reference; and an ensemble of lagged ridge regressions predicts seven regional BOLD signals. \textbf{b}, Causal reference (illustrative signal). The reference covariance at time $t$ is the mean over all complete 8-s segments recorded before $t$ (light blue); the analysis window ends at $t$ (dark blue); later EEG (grey) is never used. A new subject therefore needs no fMRI, labels or calibration. \textbf{c}, Schematic of what alignment does, for two channels. Two subjects with different scaling and mixing (left) are each whitened by their own reference covariance (right), after which one linear readout can serve both.}
+\label{fig:schematic}
+\end{figure}
+
+\subsection{Targets and accuracy}
+
+All models were scored against the same target series, constructed with NeuroBOLT's own formula: each regional time series was low-pass filtered at 0.15~Hz (fifth-order zero-phase Butterworth at the TR rate) and scaled by the 95th percentile of its absolute value. Filtering the targets non-causally is legitimate because targets are never inputs. For each scan we computed Pearson's $r$ between prediction and target at the TR sample times, averaged it over the seven regions, and averaged scans within a split or a subject. To give every method a full EEG history, scoring began at volume 12 (volumes 12--574 on the NeuroBOLT data, 12--285 on ds003768 and 12--169 on ds000116). Pearson's $r$ is invariant to affine rescaling of either series, so per-scan scaling conventions do not affect scores.
+
+\subsection{CABLE}
+
+The design rule of CABLE is that every quantity used to predict the BOLD signal at a given volume is computed from EEG recorded before that volume's trigger. Features are computed on a grid of 0.8-s bins whose edges are aligned to the first trigger, and every analysis window ends at a bin edge. Each feature family was checked with a perturbation test: after the initial 8-s warm-up described below, changing the EEG after time $t$ left every feature in bins ending at or before $t$ unchanged.
+
+\paragraph{Band-limited features.} The EEG was band-passed between 1 and 45~Hz with a forward-only fourth-order Butterworth filter. For each bin, the segment of length $L$ ending at the bin edge ($L = 2$ or 4~s) was Hann-windowed, and log power was averaged within 22 frequency bins of 2~Hz from 1 to 45~Hz, giving $26 \times 22$ spectral features. For spatial covariance features, the average-referenced EEG was band-passed (forward-only) into seven bands (1--4, 4--8, 8--10, 10--13, 13--20, 20--30 and 30--45~Hz). For each band $b$ and window ending at bin $k$, the $26 \times 26$ sample covariance $C_b(k)$ was normalized to unit trace and mapped to log-Euclidean coordinates \citep{arsigny2006log}, $\operatorname{vech}(\log C_b(k))$, with off-diagonal elements scaled by $\sqrt{2}$. Bins in which any channel exceeded 500~$\mu$V during the preceding 0.8~s were marked invalid and filled with the most recent valid value.
+
+\paragraph{Causal self-alignment.} The central step aligns each subject's EEG to a reference built from that subject's own past (Fig.~\ref{fig:schematic}b,c). We used three variants, each of which pass the perturbation test.
+
+\begin{enumerate}
+\item \emph{Causal Euclidean alignment} \citep{he2020transfer}. The average-referenced EEG $x(t)$ is mapped to $\tilde{x}(t) = R(t)^{-1/2} x(t)$, where $R(t)$ is the mean broadband (1--45~Hz) spatial covariance of all complete 8-s segments recorded before $t$, regularized as $R + 10^{-3}\,\operatorname{tr}(R)/C \cdot I$ with $C = 26$. During the first 8-s segment, before any complete segment exists, the EEG is only divided by a scalar computed from that segment; this warm-up is the one place where a feature can depend on EEG recorded up to 8~s later. Spectra and band covariances are then computed from the aligned virtual channels $\tilde{x}$.
+\item \emph{Frequency-specific alignment.} For each 2-Hz frequency bin $f$ and each window ending at bin $k$, we form the real cross-spectral matrix $S_f(k) = \operatorname{Re}(Z_f Z_f^{\mathsf{H}})/n_f$ from the $n_f$ Fourier coefficients $Z_f$ that fall in the bin. The reference $R_f(k)$ is the mean of $S_f$ over all earlier windows, updated every 8~s and regularized by shrinkage toward a scaled identity ($\lambda = 10^{-3}$ or $10^{-2}$). The feature is the log power of the re-centered virtual channels,
+\begin{equation}
+\phi_f(k) = \log \operatorname{diag}\!\left(R_f(k)^{-1/2}\, S_f(k)\, R_f(k)^{-1/2}\right),
+\end{equation}
+so each frequency is whitened by its own reference rather than by a single broadband one.
+\item \emph{Per-band Riemannian re-centering} \citep{zanini2018transfer}. For each band,
+\begin{equation}
+T_b(k) = \log\!\left(R_b(k)^{-1/2}\, C_b(k)\, R_b(k)^{-1/2}\right),
+\end{equation}
+where $R_b(k)$ is the arithmetic mean of that band's trace-normalized covariances from earlier windows (updated every 8~s; we used the arithmetic mean as an inexpensive stand-in for the Riemannian mean). The upper triangle of $T_b$ forms the features.
+\end{enumerate}
+
+\noindent The reference accumulates from the start of the recording, so it reflects the stable properties of a subject and a montage (gain, spatial mixing, spectral profile) while leaving within-session fluctuations in the aligned features. Because the targets are standardized within each scan, stable between-subject differences carry no information about the scored quantity, and removing them costs nothing.
+
+\paragraph{Lagged ridge readout.} Each ensemble member takes one or two feature families and processes them identically. Each feature is standardized with a running mean and variance computed from the start of the scan, high-pass filtered at 0.002~Hz with a forward-only second-order Butterworth filter (no low-pass filter; see Results), and standardized again with running statistics. Families are concatenated with equal total energy per family and reduced by principal component analysis (PCA) fitted on the training subjects only (20--40 components). The component scores are standardized with running statistics, winsorized at $\pm 3$, and expanded with finite-impulse-response lags of 1 to 30 bins, so that the design for the volume acquired at trigger time $\tau_j$ contains the 30 bins that end at or before $\tau_j$ (0.8--24~s of history). A ridge regression \citep{hoerl1970ridge} maps this design to the seven targets; for training, the regional series are interpolated to the 0.8-s grid, low-pass filtered at 0.15~Hz and standardized within each scan, and scores are always computed against the common targets described above. The regularization strength $\alpha \in \{1, 10, \ldots, 10^{7}\}$ is chosen by fourfold cross-validation across training subjects, maximizing the mean per-scan correlation.
+
+\paragraph{Ensemble.} CABLE averages 12 such members, eight built on aligned features and four on unaligned features (Table~\ref{tab:members}). Each member's predictions are standardized within the scan before averaging. This rescaling uses the member's predictions over the whole scan and is the only step that is not strictly causal; it uses no fMRI and only sets the relative weights of members, since Pearson's $r$ is unaffected by a common affine transform. An online implementation would replace it with running statistics. No component of CABLE uses a GPU or a pretrained model.
+
+\subsection{Comparison models}
+
+\paragraph{NeuroBOLT.} We ran NeuroBOLT from its released code (commit b51b966) without modification \citep{li2024neurobolt}. As in its own protocol, one model is trained per region, the epoch is selected by validation mean squared error, and predictions are written for each test scan; we restricted them to the scored volumes. On ds003768 and ds000116 NeuroBOLT received the VU-26 input, because its code expects the 26 Vanderbilt channels, and on ds000116 it was run with TR = 2.0~s. Training took about 45~min of A100 GPU time per region and split, or about five GPU-hours for the seven regions of one split. While setting up the harness we found and fixed an error in how test predictions were captured for small test sets; all NeuroBOLT runs used for confirmation were made after the fix, and the invalid records are preserved.
+
+\paragraph{MEL.} MEL has no public code, so we reimplemented it from its description \citep{liu2026mel} and fixed the details that the description leaves open before any confirmatory scoring. EEG (in $\mu$V) was band-passed into five bands ($\delta$ 1--4, $\theta$ 4--8, $\alpha$ 8--13, $\beta$ 13--30 and $\gamma$ 30--45~Hz) with zero-phase fourth-order Butterworth filters, as an offline method would. For each volume, each channel and band contributed $\log(1 + \text{mean square})$ over eight non-overlapping 2-s bins ending at the trigger, giving $26 \times 5 \times 8 = 1{,}040$ inputs, which were standardized with training statistics. \emph{MEL-Ridge} fitted a ridge regression with the penalty for each target chosen from 31 log-spaced values between $10^{-1}$ and $10^{7}$ by validation correlation. \emph{MEL-MLP} used a network with one hidden layer of 256 units (GELU, dropout 0.2), trained with AdamW (learning rate $10^{-3}$, weight decay $10^{-4}$, batch size 256) on the mean squared error, with early stopping on validation correlation (patience 20, at most 200 epochs); predictions of five seeds were averaged. Note that MEL's zero-phase filters let its inputs depend on up to a few seconds of EEG recorded after the trigger, which, if anything, favors MEL. The MEL preprint reports higher accuracy than our reimplementation under target processing and score aggregation that it does not fully specify, so we compare models only on identical splits and targets.
+
+\subsection{Evaluation plan}
+
+Earlier exploratory work, not reported here, had evaluated linear models repeatedly on NeuroBOLT's published test split. To avoid reusing it, we wrote a new evaluation plan, time-stamped in the project repository before any model under this plan was scored, and appended amendments with time stamps rather than editing the plan. The plan was prespecified internally; it was not lodged with a public registry.
+
+\paragraph{Development.} All design choices were made with nested leave-one-subject-out cross-validation within 17 subjects: those that NeuroBOLT's published split assigns to training and validation. The five subjects of its published test split (sub07, sub11, sub16, sub18 and sub21) were never scored during development. Hyperparameters of every member were selected by inner subject folds on the remaining 16 subjects, and every configuration tried was logged, including failures. The final method was frozen before any confirmatory score was computed.
+
+\paragraph{Confirmation sets.} Each frozen method was scored once on each of the following.
+\begin{itemize}
+\item \emph{C1b, primary}: 20 newly drawn subject-disjoint splits of the NeuroBOLT data with approximately the proportions of NeuroBOLT's split (17--18 training, 5--6 validation and 6--7 test scans), generated with a fixed seed; any split identical to one used in earlier work was redrawn.
+\item \emph{C1a}: leave-one-subject-out cross-validation over all 22 subjects, with validation subjects drawn from the training subjects.
+\item \emph{C2}: NeuroBOLT's intra-scan protocol, in which each scan is cut into contiguous training, validation and test parts (80/10/10\%) separated by 20-s gaps. CABLE was trained either on the scan's own training part (OWN) or on the training parts of all 29 scans (POOLED); no validation or test segment of any scan was used for training.
+\item \emph{C3}: ds003768, with 11 subject-grouped folds of three test participants (validation participants drawn from the training participants), and a secondary zero-shot test in which models trained only on the NeuroBOLT data were applied to all 64 runs.
+\item \emph{C4}: ds000116, with six subject-grouped folds and the same zero-shot test.
+\end{itemize}
+All models were trained and tested on identical splits and folds, and each selected its own hyperparameters using only the training and validation data of a split. We deviated from the plan in two places, both decided before the affected scores were computed. For C3, limited GPU concurrency led us to replace leave-one-subject-out with the 11 subject-grouped folds. For C2, re-running NeuroBOLT would have required 203 further GPU jobs, so we report NeuroBOLT's published intra-scan figure \citep{li2024neurobolt}, obtained with the same cuts, instead of a re-run.
+
+\paragraph{Decision criteria.} Before scoring, we required CABLE to exceed both NeuroBOLT and MEL-MLP on C1b (one-sided sign-flip test over splits, $p < 0.01$, with a bootstrap 95\% confidence interval above zero), with the same direction on C1a, C2 and C3. We also set a more ambitious target for a ``substantial'' advantage: a mean gain of at least $+0.12$ over NeuroBOLT and $+0.05$ over MEL-MLP on C1b. We report all results, whether or not they met these criteria.
+
+\paragraph{Reported separately.} Two variants were registered for separate reporting and are not part of the head-to-head comparison: CABLE with two additional members built from electrocardiogram, electrooculogram and electromyogram channels, which NeuroBOLT and MEL do not use, and CABLE with ds003768 added as extra training data, compared with MEL trained on the same extra data (Table~\ref{tab:augmented}).
+
+\subsection{Statistics}
+
+Comparisons are paired. For C1a, C3 and C4 the unit of inference is the subject (scores averaged over a subject's scans). The registered test for C1b used splits as units; because the 20 splits share subjects, split-level $p$ values are optimistic, so we also report a subject-level analysis of C1b in which each subject's score is the mean over all its test appearances (21 of the 22 subjects appeared in at least one test set). We used sign-flip permutation tests \citep{nichols2002nonparametric}, exact for $n \le 20$ and otherwise with 200{,}000 random sign assignments, and percentile bootstrap 95\% confidence intervals with 10{,}000 to 20{,}000 resamples \citep{efron1993introduction}. For the prespecified directional comparisons we report one-sided $p$ values; doubling them gives two-sided values and changes no conclusion. ``Wins'' are the number of units in which CABLE scored higher. The primary comparisons (C1b, against NeuroBOLT and MEL-MLP) were fixed in advance; the other comparisons are secondary, and we did not correct them for multiplicity. Given the small samples typical of simultaneous EEG--fMRI, we emphasize effect sizes and their intervals over $p$ values \citep{varoquaux2018cross,poldrack2020establishment}.
+
+\subsection{Development analyses}
+
+Within the 17 development subjects we measured the contribution of each component, tested nonlinear readouts (cross-fitted multilayer perceptron ensembles, gradient-boosted trees per region \citep{ke2017lightgbm}, and second-level stacking of member predictions), frozen embeddings from LaBraM-base \citep{jiang2024labram} computed causally on 4-s and 8-s windows of raw or aligned EEG, and further feature families (aperiodic exponent and offset, amplitude-envelope correlations). We also estimated data efficiency by training on random subsets of 4, 8, 12 or 16 subjects (three draws per held-out subject), and two oracle bounds that use the test labels: the best per-scan, or per-region, temporal shift of the predictions (between $-6$ and $+1$ TR). Finally, we compared, for each scan, accuracy when the subject was never seen (C1a) with accuracy when earlier data from the same scan were in training (C2 POOLED). These analyses are exploratory.
+
+\subsection{Reverse direction: fMRI to EEG}
+
+We applied the same lagged ridge design in the opposite direction. The predictors were the 64 DiFuMo regional series plus global signals (66 series), low-pass filtered at 0.15~Hz, standardized within each run, interpolated to the 0.8-s grid and reduced by PCA to 20 components fitted on the training runs. The targets were the log power of each scalp channel (26 on the NeuroBOLT data; the dataset's own or the shared channels on ds003768) in five bands (1--4, 4--8, 8--13, 13--30 and 30--45~Hz), band-passed between 0.01 and 0.15~Hz and standardized, which is the timescale of EEG power fluctuations that BOLD sampled every 2.1~s can resolve, plus global alpha power (alpha log power averaged over channels), an index of vigilance. Because BOLD lags neural activity, each EEG bin was predicted from fMRI 0--16~s after it (21 leads); this direction is therefore an offline mapping. Ridge penalties were chosen by fourfold inner cross-validation over subjects. The primary measure for a subject is the median correlation over the channel-by-band targets (130 on the NeuroBOLT data). We first evaluated this design with leave-one-subject-out cross-validation over the 22 subjects of the NeuroBOLT dataset, with a null distribution from circularly shifting each test run's predictions against its targets (50 shifts of at least 30 TRs, which preserves the autocorrelation of both series), and with control models that used only the regional series or only the global signals. Because this design had been developed on the same subjects, these numbers are exploratory.
+
+We then compared it, under a separately registered plan, with five nonlinear models trained on identical inputs, targets and splits: a multilayer perceptron, a temporal convolutional network (TCN), a gated recurrent unit network and a Transformer encoder, each given the fMRI window around every bin (before and after it, at least as much information as the ridge model), and an adaptation of the bidirectional transcoder of \citet{liu2022transcoding}, which has no public code and which we adapted from voxels to regional series and from raw EEG to band-power targets. Hyperparameters were chosen on validation scans from grids fixed before scoring, and three seeds were averaged. Paired tests in this benchmark are two-sided. The sets were S1, the 20 splits of C1b; S2, the C3 folds of ds003768; and S3, zero-shot transfer from the NeuroBOLT data to ds003768. Another fMRI-to-EEG model has been described in conference proceedings,\footnote{Zhang et al., ICCCS 2025, Communications in Computer and Information Science; doi:10.1007/978-981-95-8978-4\_27.} but its architecture was not available to us in enough detail to reimplement.
+
+\subsection{Implementation}
+
+Analyses were written in Python with NumPy, SciPy and MNE-Python \citep{gramfort2013meg} and run in cloud containers; CABLE and MEL-Ridge used CPUs only. A complete development run of one CABLE member (17 folds) took between about half a minute and a few minutes in a single CPU container, so fitting all 12 members for one split takes minutes of CPU time, against about five GPU-hours for NeuroBOLT.
+
+%==========================================================================================================
+\section{Results}
+
+\subsection{CABLE outperforms deep models on unseen subjects}
+
+On the 20 fresh subject-disjoint splits of the NeuroBOLT data (C1b), CABLE reached a mean correlation of 0.410, compared with 0.300 for NeuroBOLT, 0.333 for MEL-Ridge and 0.348 for MEL-MLP (Fig.~\ref{fig:main}a and Table~\ref{tab:main}). It was ahead on all 20 splits against each baseline. Relative to NeuroBOLT the gain was $+0.110$ (95\% CI $[0.100, 0.121]$; $+37\%$; exact one-sided sign-flip $p < 10^{-6}$), and relative to MEL-MLP it was $+0.062$ ($[0.051, 0.075]$; $+18\%$; $p < 10^{-6}$). Both prespecified significance criteria were met. The advantage over MEL-MLP also met the prespecified ``substantial'' target of $+0.05$; the advantage over NeuroBOLT fell just short of the $+0.12$ target, with the upper end of its confidence interval at 0.121. When subjects rather than splits were treated as the units (Table~\ref{tab:paired}), the gains were unchanged ($+0.110$ $[0.086, 0.133]$ over NeuroBOLT, 20 of 21 subjects; $+0.066$ $[0.039, 0.093]$ over MEL-MLP, 17 of 21; both $p < 10^{-3}$).
+
+Leaving each subject out in turn (C1a) gave the same picture: 0.438 for CABLE against 0.328 for NeuroBOLT, 0.358 for MEL-Ridge and 0.372 for MEL-MLP. CABLE was more accurate than NeuroBOLT for all 22 subjects ($+0.110$, $[0.087, 0.133]$, $+34\%$, $p < 10^{-5}$; Fig.~\ref{fig:main}b) and more accurate than MEL-MLP for 18 of 22 ($+0.066$, $[0.040, 0.092]$, $+18\%$, $p = 1.5 \times 10^{-5}$). The design of CABLE was chosen on 17 of these 22 subjects. On the five subjects never used in development, the lead was unchanged: $+0.111$ over NeuroBOLT (5 of 5) and $+0.062$ over MEL-MLP (4 of 5) when each was left out, and $+0.104$ (5 of 5) and $+0.074$ (5 of 5) across the fresh splits. These five subjects were easier for every model (CABLE 0.56, NeuroBOLT 0.45 and MEL-MLP 0.50 under C1a), so they confirm the size of the gap rather than its absolute level.
+
+CABLE was the most accurate model for every one of the seven regions (Fig.~\ref{fig:main}c). Accuracy was highest for the global signal (0.53), Heschl's gyrus (0.53) and the cuneus (0.49), and lowest for the putamen (0.32), where the margin over MEL-MLP was also smallest ($+0.024$). In the thalamus, CABLE reached 0.41 against 0.32 for NeuroBOLT and 0.33 for MEL-MLP.
+
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2.pdf}
+\caption{\textbf{Prediction of regional BOLD in unseen subjects of the NeuroBOLT dataset.} \textbf{a}, Mean correlation for each of the 20 fresh subject-disjoint splits (C1b, the prespecified primary set). Grey lines join the four models on the same split; black bars and numbers are means. \textbf{b}, Leave-one-subject-out accuracy (C1a) for each of the 22 subjects, CABLE against NeuroBOLT (circles) and against MEL-MLP (triangles). Points above the dashed identity line are subjects for which CABLE was more accurate. \textbf{c}, Accuracy per region under leave-one-subject-out, averaged over the 29 scans. MEL denotes MEL-MLP. MEL-Ridge and MEL-MLP are our reimplementations; NeuroBOLT was run from its released code.}
+\label{fig:main}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\setlength{\tabcolsep}{3.8pt}
+\caption{\textbf{Accuracy of EEG-to-BOLD prediction in unseen subjects.} Mean Pearson $r$ between predicted and measured BOLD, averaged over seven regions and then over test scans (runs). ``Within dataset'' models were trained on other participants of the same dataset; ``zero-shot'' models were trained only on the NeuroBOLT data. VU-26 denotes the 26-channel input in NeuroBOLT's layout; native denotes each dataset's own electrodes (ch., channels); subj., subjects. Dashes mark combinations that were not run.}
+\label{tab:main}
+\small
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Evaluation & Test set & NeuroBOLT & MEL-Ridge & MEL-MLP & CABLE \\
+\midrule
+NeuroBOLT data, 20 fresh splits (C1b) & 20 splits & 0.300 & 0.333 & 0.348 & \textbf{0.410} \\
+NeuroBOLT data, leave one subject out (C1a) & 22 subj. & 0.328 & 0.358 & 0.372 & \textbf{0.438} \\
+\addlinespace
+ds003768, within dataset, VU-26 (C3) & 33 subj., 64 runs & 0.280 & 0.306 & 0.324 & \textbf{0.369} \\
+ds003768, within dataset, native 30 ch. & 33 subj., 64 runs & -- & 0.309 & 0.327 & \textbf{0.370} \\
+ds003768, zero-shot, VU-26 & 33 subj., 64 runs & 0.245 & -- & -- & \textbf{0.298} \\
+\addlinespace
+ds000116, within dataset, VU-26 (C4) & 17 subj., 101 runs & 0.155 & \textbf{0.196} & 0.185 & \textbf{0.196} \\
+ds000116, within dataset, native 34 ch. & 17 subj., 101 runs & -- & 0.191 & 0.182 & \textbf{0.200} \\
+ds000116, zero-shot, VU-26 & 17 subj., 101 runs & 0.159 & -- & -- & \textbf{0.181} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The advantage transfers to a new site, scanner and cap}
+
+On ds003768, which was not touched until CABLE was frozen, CABLE reached 0.369 with the VU-26 input and 0.370 with the dataset's native 30 electrodes, against 0.280 for NeuroBOLT, 0.306 for MEL-Ridge and 0.324 for MEL-MLP (Fig.~\ref{fig:external}a and Table~\ref{tab:main}). On identical input and folds, CABLE was more accurate than NeuroBOLT for 31 of 33 participants ($+0.093$, $[0.073, 0.112]$, $+33\%$, $p < 10^{-5}$) and than MEL-MLP for 28 of 33 ($+0.046$, $[0.027, 0.066]$, $p = 4.5 \times 10^{-5}$; Fig.~\ref{fig:external}c and Table~\ref{tab:paired}). With native channels, the lead over MEL-MLP was $+0.044$ ($[0.023, 0.065]$, 25 of 33) and over MEL-Ridge $+0.063$ ($[0.041, 0.085]$, 27 of 33).
+
+Trained only on the NeuroBOLT data and applied to ds003768 without any adaptation, CABLE reached 0.298, compared with 0.245 for NeuroBOLT trained on the same data ($+0.058$, $[0.032, 0.085]$, 27 of 33 participants, $p = 2.5 \times 10^{-5}$). The zero-shot CABLE model was at least as accurate as NeuroBOLT trained on ds003768 itself (0.280): the per-participant difference was $+0.021$ ($[-0.001, 0.042]$, 23 of 33, one-sided $p = 0.04$), so we describe the two as matched rather than claim an advantage. Zero-shot CABLE also reached 91\% of the accuracy of MEL-MLP trained within the dataset on its native channels (0.298 against 0.327).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3.pdf}
+\caption{\textbf{External datasets.} \textbf{a}, ds003768 (33 adults at rest; different site, scanner and cap). Each point is one participant (mean over that participant's runs); black points and bars are means over participants and bootstrap 95\% confidence intervals (Table~\ref{tab:main} gives means over runs, which differ slightly). All models received the same 26-channel input. Left, models trained on other participants of ds003768 (11 subject-grouped folds); right, models trained only on the NeuroBOLT data (zero-shot; MEL was not evaluated zero-shot). \textbf{b}, The same for ds000116 (17 adults, auditory and visual oddball tasks; six folds). \textbf{c}, Paired per-participant gain of CABLE over NeuroBOLT (circles) and over MEL-MLP (triangles) in every evaluation, with bootstrap 95\% confidence intervals; numbers give the participants for whom CABLE was more accurate. For the 20 fresh splits, each subject's score is its mean over all test appearances (21 subjects appeared at least once).}
+\label{fig:external}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Paired comparisons.} Gain is the mean of the per-unit differences (CABLE minus baseline) with its bootstrap 95\% confidence interval; wins is the number of units in which CABLE was more accurate; $p$ is from a one-sided sign-flip test (exact for $n \le 20$). The registered test of the 20 fresh splits used splits as units; because splits share subjects, the subject-level analysis below it is the one we rely on for inference. External comparisons use the VU-26 input for all models unless stated otherwise.}
+\label{tab:paired}
+\small
+\begin{tabular}{@{}llrcrl@{}}
+\toprule
+Evaluation (units) & Baseline & Gain & 95\% CI & Wins & $p$ \\
+\midrule
+\multirow{2}{*}{20 fresh splits (20 splits)} & NeuroBOLT & $+0.110$ & $[0.100, 0.121]$ & 20/20 & $< 10^{-6}$ \\
+ & MEL-MLP & $+0.062$ & $[0.051, 0.075]$ & 20/20 & $< 10^{-6}$ \\
+\multirow{2}{*}{20 fresh splits (21 subjects)} & NeuroBOLT & $+0.110$ & $[0.086, 0.133]$ & 20/21 & $< 10^{-4}$ \\
+ & MEL-MLP & $+0.066$ & $[0.039, 0.093]$ & 17/21 & $1 \times 10^{-4}$ \\
+\multirow{3}{*}{Leave one subject out (22 subjects)} & NeuroBOLT & $+0.110$ & $[0.087, 0.133]$ & 22/22 & $< 10^{-5}$ \\
+ & MEL-MLP & $+0.066$ & $[0.040, 0.092]$ & 18/22 & $1.5 \times 10^{-5}$ \\
+ & MEL-Ridge & $+0.080$ & $[0.056, 0.105]$ & 22/22 & $< 10^{-5}$ \\
+\addlinespace
+\multirow{2}{*}{ds003768, within dataset (33)} & NeuroBOLT & $+0.093$ & $[0.073, 0.112]$ & 31/33 & $< 10^{-5}$ \\
+ & MEL-MLP & $+0.046$ & $[0.027, 0.066]$ & 28/33 & $4.5 \times 10^{-5}$ \\
+ds003768, zero-shot (33) & NeuroBOLT, zero-shot & $+0.058$ & $[0.032, 0.085]$ & 27/33 & $2.5 \times 10^{-5}$ \\
+ds003768, CABLE zero-shot (33) & NeuroBOLT, within dataset & $+0.021$ & $[-0.001, 0.042]$ & 23/33 & $0.04$ \\
+\addlinespace
+\multirow{3}{*}{ds000116, within dataset (17)} & NeuroBOLT & $+0.042$ & $[0.011, 0.073]$ & 11/17 & $0.010$ \\
+ & MEL-MLP & $+0.012$ & $[-0.009, 0.034]$ & 9/17 & $0.15$ \\
+ & MEL-Ridge & $+0.001$ & $[-0.019, 0.021]$ & 9/17 & $0.47$ \\
+ds000116, zero-shot (17) & NeuroBOLT, zero-shot & $+0.022$ & $[-0.009, 0.053]$ & 12/17 & $0.09$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{On a task dataset, the lead over NeuroBOLT holds but the lead over MEL does not}
+
+ds000116 differs from the other two datasets in several ways: participants performed oddball tasks, runs are short (5.7~min), and the EEG electrodes are derived from bipolar pairs. All models were less accurate here (Fig.~\ref{fig:external}b). CABLE reached 0.196 with the VU-26 input and 0.200 with native channels, against 0.155 for NeuroBOLT, 0.196 for MEL-Ridge and 0.185 for MEL-MLP. The lead over NeuroBOLT replicated ($+0.042$, $[0.011, 0.073]$, $+27\%$, 11 of 17 participants, $p = 0.010$; with native channels $+0.045$, $p = 0.009$), but CABLE did not differ from MEL-Ridge ($+0.001$ with VU-26 input; $+0.009$, $[-0.013, 0.031]$, with native channels) or from MEL-MLP ($+0.012$; native $+0.018$, $[-0.004, 0.040]$, $p = 0.07$). Zero-shot, CABLE scored 0.181 and NeuroBOLT 0.159 ($+0.022$, $[-0.009, 0.053]$, $p = 0.09$); NeuroBOLT trained on ds000116 itself (0.155) did no better than its zero-shot model. Because the alignment reference is built up over a recording, short runs might have been expected to penalize CABLE. An exploratory check did not support this: the margin over MEL-Ridge was $+0.013$ in the first half of each run and $+0.006$ in the second, while every model scored higher in the second half. The task structure, the bipolar-derived channel space and the low overall signal remain untested explanations.
+
+\subsection{NeuroBOLT's intra-scan protocol}
+
+When earlier data from the test scan itself are available for training, the problem changes from generalization to interpolation within a recording. Under NeuroBOLT's intra-scan protocol (C2; Table~\ref{tab:c2}), CABLE trained on the training parts of all scans (POOLED) reached 0.551, above the re-run MEL-MLP (0.501) and MEL-Ridge (0.420) and above the published intra-scan figures of NeuroBOLT (0.531) and MEL (0.543). Trained only on the scan's own training part (OWN), CABLE reached 0.477, slightly below MEL-MLP (0.498) and MEL-Ridge (0.487) trained in the same way. CABLE was designed for subjects it has never seen, and what helps it within a scan is the population prior learned from other subjects rather than the scan's own data.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{NeuroBOLT's intra-scan protocol (C2).} Each of the 29 scans was cut into contiguous training, validation and test parts (80/10/10\%) separated by 20-s gaps; 48 volumes per scan were scored. OWN models were trained on the scan's own training part only; POOLED models on the training parts of all 29 scans. NeuroBOLT and MEL values marked ``published'' are from the respective papers and were not re-run.}
+\label{tab:c2}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Model & OWN & POOLED \\
+\midrule
+CABLE & 0.477 & \textbf{0.551} \\
+MEL-MLP (reimplemented, re-run) & \textbf{0.498} & 0.501 \\
+MEL-Ridge (reimplemented, re-run) & 0.487 & 0.420 \\
+NeuroBOLT (published) & \multicolumn{2}{c}{0.531} \\
+MEL (published) & \multicolumn{2}{c}{0.543} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Alignment gives the largest gain; nonlinear capacity adds little}
+
+In development (17 subjects, nested leave-one-subject-out), a single ridge member on unaligned 2-s spectra already reached 0.347, above both MEL reimplementations evaluated on the same folds (0.311 for MEL-Ridge and 0.324 for MEL-MLP; Fig.~\ref{fig:why}a and Table~\ref{tab:dev}). Causal Euclidean alignment raised the same member to 0.366, frequency-specific alignment to 0.375 (0.377 with stronger shrinkage), and adding re-centered band covariances to 0.386. An ensemble of four unaligned members reached 0.378 (ten members, 0.383); the frozen 12-member ensemble with aligned members reached 0.405. Alignment thus added between 0.02 and 0.04 to individual members and 0.027 to the ensemble, the largest gain from any single change.
+
+Nonlinear capacity, by contrast, added little. On an earlier version of the features, cross-fitted multilayer perceptron ensembles improved on ridge by at most 0.01, and their best epoch was about the first, which indicates that there was little nonlinear structure to learn that would generalize across subjects. Gradient-boosted trees fitted per region scored 0.326--0.328 alone and added 0.003 to an ensemble; a perceptron on aligned features added 0.0015; and second-level stacking of member predictions (0.4049) did not improve on simple averaging (0.4045), while stacking with lags or across regions made it worse. Frozen LaBraM embeddings, the representation that NeuroBOLT fine-tunes, scored 0.265--0.305 on their own and 0.356 when combined with aligned spectra (against 0.375 for aligned spectra alone); added to the frozen ensemble they gained 0.002--0.003. The aperiodic exponent and offset and amplitude-envelope correlations were each weaker than spectra alone, and all four extra families together added 0.0046 to the ensemble (0.409). Several other ideas did not help: spectra on an axis relative to each subject's individual alpha frequency (0.345--0.367), exponential forgetting of the reference (0.364--0.371), full re-centered cross-spectral matrices (0.344), and running whitening of the PCA scores. Adding task-based EEG--fMRI from another dataset to training lowered accuracy (0.361 against 0.386 for the same member).
+
+Two choices about timing mattered. A causal low-pass filter on the features introduced a group delay that cost about 0.03 (ensemble 0.357 with the filter, 0.384 without it), so CABLE uses only a very low high-pass cut-off. Zero-phase filtering of the raw EEG, which we had used in exploratory work, lets features depend on up to about 1.6~s of later EEG; CABLE uses forward-only filters throughout.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4.pdf}
+\caption{\textbf{Why CABLE works, and what it misses (development and diagnostics).} \textbf{a}, Development ablation (17 subjects, nested leave-one-subject-out; MEL reimplementations on the same folds). Alignment and re-centering add 0.02--0.04 to single members; the frozen 12-member ensemble reaches 0.405. *The last row was explored after CABLE was frozen and is not part of it. \textbf{b}, Data efficiency in development: mean accuracy over 17 held-out subjects (three random draws of training subjects each). With four training subjects CABLE is within 0.005 of MEL-Ridge trained on 16 (dashed line). \textbf{c}, Each point is one of the 29 scans. Horizontal axis, accuracy when earlier data from the same scan were in training (C2 POOLED; 48 scored volumes, so estimates are noisy); vertical axis, accuracy over the whole scan when the subject was never seen (C1a). Points far below the identity line are scans whose BOLD is predictable from the subject's own EEG but not through the mapping learned from other people.}
+\label{fig:why}
+\end{figure}
+
+\subsection{CABLE is data-efficient}
+
+Because the aligned features are more alike across people, fewer people should be needed to learn the shared mapping. In development, CABLE trained on 4 subjects reached 0.312, within 0.005 of MEL-Ridge trained on 16 subjects (0.317); trained on 8 it reached 0.365, above MEL-Ridge with 16 (Fig.~\ref{fig:why}b). MEL-Ridge rose from 0.260 with 4 subjects to 0.317 with 16, and CABLE from 0.312 to 0.392. CABLE needed about a quarter as many training subjects for the same accuracy.
+
+\subsection{The remaining error is subject-specific}
+
+Accuracy varied widely across people. Leaving each subject out, it ranged from $r = 0.02$ (sub10) to $0.68$ (sub04). For sub10, BOLD was barely predictable even from earlier data of the same scan ($r = 0.05$), so there was little to recover. Other subjects were different (Fig.~\ref{fig:why}c). Across the 29 scans, accuracy with the subject's own earlier data in training averaged 0.551 and accuracy for the never-seen subject 0.441 ($r = 0.63$ between the two across scans); for 12 scans the gap exceeded 0.15. The clearest cases were sub03 (scan 2: 0.16 for the unseen subject against 0.50 with its own data), sub08 (scan 1: 0.23 against 0.45), sub13 (scan 1: 0.27 against 0.46) and sub20 (scan 1: 0.32 against 0.74). For these subjects, EEG did carry information about BOLD, but the mapping learned from other people did not capture it.
+
+Differences in hemodynamic timing \citep{handwerker2004variation} explain only part of this. Over the 23 development scans, shifting each scan's predictions by the best lag chosen with the labels raised accuracy from 0.405 to 0.425 ($+0.021$); choosing the best lag separately for each region raised it to 0.448, an optimistic bound. The best lags ranged from $-6$ to $+1$ TR and pointed in both directions, so no fixed correction could capture them, and none could be chosen without labels. Feeding EEG recorded during the volume's own acquisition would favor the most common shift ($-1$ TR), but it would give CABLE input that the baselines do not receive, so we did not adopt it. Calibrating to each scan with a prior-centered ridge (population weights plus a shrunken correction learned from the scan's own training part) did not improve on the POOLED model in development (0.451--0.467 against 0.462--0.478).
+
+\subsection{The same readout runs from fMRI to EEG}
+
+NeuroBOLT and MEL predict only fMRI from EEG. The lagged ridge design can also be run in reverse, predicting the slow (0.01--0.15~Hz) fluctuations of EEG band power from regional fMRI. Leaving each subject out, the median correlation over the 130 channel-by-band targets, averaged over the 22 subjects, was 0.344 (95\% CI $[0.293, 0.392]$), and global alpha power was predicted with $r = 0.451$ ($[0.364, 0.533]$; Fig.~\ref{fig:reverse}a). Circularly shifted predictions gave $-0.002$ and $-0.003$, and the 95th percentile of the shifted values was 0.06 and 0.11. The information was regional. A model without the global signals scored the same (0.344 and 0.451), whereas the global signals alone reached 0.291 and 0.385. Finer regional detail helped: with seven network averages plus the global signal as predictors, scores were 0.306 and 0.416, against 0.343 and 0.451 with the 64 DiFuMo regions.
+
+In this direction, however, the linear readout was not the most accurate model (Fig.~\ref{fig:reverse}b and Table~\ref{tab:reverse}). On the 20 fresh splits (S1) it reached 0.327, below the TCN (0.357), the perceptron (0.353), the GRU (0.348), the Transformer (0.340) and the adapted transcoder (0.339); every difference was significant ($-0.012$ to $-0.031$, two-sided $p \le 0.012$). Within ds003768 (S2), the Transformer led (0.289 against 0.237 for ridge) and the TCN was also ahead, while the other differences were not significant; zero-shot (S3), ridge was 0.015--0.028 below every nonlinear model. For global alpha, the differences were smaller: on S1 ridge (0.419) trailed the TCN, perceptron and GRU ($p \le 0.001$), tied with the transcoder and led the Transformer ($+0.017$, $p = 0.014$), and on S2 and S3 no difference involving ridge was significant. Under the registered decision rule, we therefore make no claim that the linear readout is the best model for the fMRI-to-EEG direction.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig5.pdf}
+\caption{\textbf{Predicting slow EEG power fluctuations from regional fMRI.} \textbf{a}, Leave-one-subject-out accuracy of the lagged ridge readout for the 22 subjects of the NeuroBOLT dataset. Left, median correlation over 26 channels $\times$ 5 bands (0.01--0.15~Hz power envelopes); right, scalp-mean alpha power, an index of vigilance. Predictors are 64 regional series plus global signals, the global signals alone, or (chance) the full model's predictions circularly shifted against the targets. Black points and bars, means and bootstrap 95\% confidence intervals. \textbf{b}, Registered benchmark on identical splits and targets: the linear readout (blue) against five nonlinear models given the same inputs with context on both sides of each bin. S1, 20 fresh splits of the NeuroBOLT data; S2, ds003768 within dataset; S3, zero-shot from the NeuroBOLT data to ds003768. Values are means over splits (S1) or participants (S2, S3).}
+\label{fig:reverse}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Registered fMRI-to-EEG benchmark.} Median correlation over channel-by-band EEG targets (primary) and correlation for global alpha power (secondary), averaged over splits (S1) or participants (S2, S3). Bold marks the best model in each column. Differences between the linear readout and the nonlinear models ranged from $-0.031$ to $-0.012$ (S1), $-0.051$ to $+0.008$ (S2) and $-0.028$ to $-0.015$ (S3) for band power, and from $-0.027$ to $+0.017$, $-0.021$ to $+0.022$ and $-0.016$ to $+0.003$ for global alpha; in S1, $p$ values treat the 20 splits as units and are therefore optimistic.}
+\label{tab:reverse}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{Band power (median $r$)} & \multicolumn{3}{c}{Global alpha ($r$)} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Model & S1 & S2 & S3 & S1 & S2 & S3 \\
+\midrule
+Lagged ridge (this work) & 0.327 & 0.237 & 0.187 & 0.419 & 0.323 & 0.258 \\
+Transcoder (adapted) & 0.339 & 0.229 & \textbf{0.215} & 0.423 & 0.300 & 0.273 \\
+MLP & 0.353 & 0.248 & 0.206 & 0.442 & 0.325 & 0.268 \\
+Temporal CNN & \textbf{0.357} & 0.265 & 0.202 & \textbf{0.446} & 0.328 & 0.255 \\
+GRU & 0.348 & 0.250 & 0.214 & 0.432 & 0.325 & 0.261 \\
+Transformer & 0.340 & \textbf{0.289} & 0.204 & 0.403 & \textbf{0.343} & \textbf{0.274} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Reproduction and later evaluations}
+
+After the confirmatory analyses, CABLE was examined further in separate work whose protocols, reports and result files are part of the code repository (see Data and code availability). These evaluations used other data, channel sets and preprocessing and did not include NeuroBOLT or MEL, so we summarize them here rather than merge them with the comparisons above.
+
+\paragraph{Numerical reproduction.} An independent re-run that retrained CABLE from the archived source code reproduced the confirmatory scores (C1a 0.4381, C1b 0.4104); all 42 splits agreed with the committed values within $10^{-4}$. This reproduces the computation on data already used; it is not a new confirmation.
+
+\paragraph{Further cohorts.} CABLE trained on the 22 NeuroBOLT subjects, using 19 electrodes common to all cohorts, was applied without adaptation to four further simultaneous EEG--fMRI cohorts. Mean correlations with the same seven-target endpoint were 0.39 in 17 adults from a data release recorded at the NIMH (resting and task scans; doi:10.6084/m9.figshare.28225415.v3), 0.33 in 32 resting adults from OpenNeuro ds005795, 0.18 in 8 adults scanned at 7~T, and 0.01 in 10 adults performing an EEG--fMRI neurofeedback task (OpenNeuro ds002336; \citealt{lioi2020simultaneous}). Acquisition, preprocessing and task differ between these cohorts, so their levels cannot be ranked against one another or against Table~\ref{tab:main}; they show that accuracy depends strongly on the recording. Training the same ensemble on 66 subjects (adding OpenNeuro ds006040 and ds002739) raised the mean in all four cohorts ($+0.017$, $+0.037$, $+0.012$ and $+0.008$), with confidence intervals excluding zero in the two larger cohorts (17 and 32 people) and including it in the two smaller ones. Two people of ds005795 could not be evaluated for operational reasons and are reported as failures.
+
+\paragraph{What CABLE predicts during movies.} On NATVIEW \citep{telesford2023natview} (21 adults watching movies with eyes open), a four-member version of CABLE trained and tested within the dataset predicted cortical BOLD with $r = 0.15$ ($[0.12, 0.18]$). Heart rate, respiration, pupil size, blinks, gaze and head motion alone predicted it with $r = 0.30$, and adding EEG to these signals raised this only to 0.31. About two thirds of CABLE's accuracy survived removal of the part predictable from these bodily signals (partial $r = 0.10$), but after the global signal was regressed out of the targets it fell to 0.07, and its predictions did not repeat when the same person watched the same movie again (cross-repeat $r = 0.01$). Consistent with this, using CABLE's predictions as additional training labels for a stimulus-to-fMRI encoder lowered the encoder's accuracy, whereas real fMRI of the same content raised it.
+
+%==========================================================================================================
+\section{Discussion}
+
+A linear model predicted regional BOLD from EEG in people it had never seen more accurately than two deep networks, one built on a pretrained EEG foundation model, once each person's EEG was aligned to that person's own running statistics. The advantage held in a prespecified comparison on identical splits, for every held-out subject of the main dataset when compared with NeuroBOLT, for every region, and on an external dataset recorded at another site; trained without any data from that site, CABLE matched a deep network trained on it. Nonlinear readouts and foundation-model features added at most 0.01, and the largest single gain came from alignment. Taken together, these results suggest that, at rest and at the scale of current simultaneous datasets, the EEG--BOLD mapping shared across people is close to linear, and that the main obstacle to generalization lies in how each person's EEG is expressed at the scalp.
+
+This interpretation fits several observations. Ridge regression on fine-grained spectra was already competitive with the deep models; perceptrons fitted across subjects reached their best validation accuracy after about one epoch; and stacking, boosting and learned embeddings added diversity rather than new information. Similar conclusions have been reached for other neuroimaging prediction problems, where kernel or linear models matched deep networks at the sample sizes available \citep{he2020deep,schulz2020different}. The data-efficiency results make the same point from another angle: with four training subjects, CABLE reached about the accuracy that MEL-Ridge reached with sixteen. Whether nonlinear models would overtake CABLE with much larger simultaneous datasets cannot be decided from these data. Alignment and nonlinear capacity are also not mutually exclusive: the same causal alignment could be placed in front of a deep network, which we did not test.
+
+Why should alignment help so much? Within a session, stable properties of a person and a montage, such as overall amplitude, the spatial mixing of sources at the electrodes and the shape of the spectrum, differ between people \citep{nunez2006electric,vorwerk2014guideline}, but they carry no information about the scored quantity, because the BOLD targets are standardized within each scan. Whitening each frequency band by a reference that accumulates from the start of the recording removes these stable differences while preserving the slower fluctuations, in vigilance for example, that covary with BOLD \citep{wong2013amplitude,chang2016tracking,liu2018subcortical}. Frequency-specific alignment worked better than a single broadband alignment, plausibly because the spatial structure of EEG differs across rhythms. The idea is borrowed from transfer learning for brain--computer interfaces \citep{zanini2018transfer,he2020transfer} and from covariance-based harmonization for M/EEG regression \citep{mellot2023harmonizing}; to our knowledge it has not been used for EEG-to-fMRI prediction. The new element is causality: references built from whole sessions would leak future information into a continuous prediction, whereas CABLE's references use only the past, so that with running rather than whole-scan normalization of the ensemble it could, in principle, run online, for example in EEG-based neurofeedback that targets deep regions \citep{keynan2019electrical}.
+
+What CABLE predicts deserves care. Its highest accuracies were for the global signal and for regions whose resting BOLD is strongly linked to arousal and alpha activity, and the global signal at rest is closely related to vigilance \citep{wong2013amplitude,falahpour2018template,liu2018subcortical}. The later evaluations point the same way. During movies, bodily signals alone predicted cortical BOLD better than CABLE did, and CABLE's accuracy fell by about half after removal of the global signal; its predictions did not follow the stimulus. Arousal drives neural and autonomic signals together \citep{gu2022orderly}, so this does not separate neural from non-neural sources, but it does mean that most of what CABLE captures is a person's fluctuating state rather than region-specific, stimulus-driven activity. In the reverse direction, regional fMRI predicted EEG power better than global signals alone (0.344 against 0.291), so some regional information is present in at least that direction. For these reasons we regard CABLE as a strong model of state-related EEG--BOLD coupling at rest, not as a substitute for fMRI; its failure as a source of training labels for a stimulus encoder makes the same point.
+
+The remaining error is concentrated in a minority of subjects. For several of them, BOLD was predictable from their own EEG but not through the mapping learned from others, and neither an oracle temporal shift nor per-scan calibration recovered much of the gap. This points to individual differences in the EEG--BOLD mapping itself, beyond scaling and mixing at the scalp and beyond hemodynamic timing \citep{handwerker2004variation}. Two routes seem promising: many more training subjects, so that the shared mapping covers more of this variation, or calibration with a short simultaneous recording from the new person. The later evaluations, in which tripling the training pool raised mean accuracy in all four cohorts tested (significantly in the two larger ones), favor the first. Under NeuroBOLT's intra-scan protocol, CABLE's population model combined with in-scan data exceeded the published accuracy of both deep models, which suggests that a population prior is a good starting point for such calibration.
+
+The two directions behaved differently. From EEG to fMRI, the linear model was best; from fMRI to EEG, nonlinear models were 0.01--0.03 better on the primary measure, although differences for the vigilance index were small and mostly not significant. The nonlinear models had context on both sides of each bin, and the ridge model only fMRI after it, so part of the gap may reflect context rather than nonlinearity; we did not separate the two. This asymmetry is a result in its own right, and it cautions against assuming that what holds for one direction holds for the other.
+
+\paragraph{Limitations.} The samples are small: 22 subjects in the main dataset and 33 and 17 in the external ones, which is typical of public simultaneous EEG--fMRI but limits precision \citep{varoquaux2018cross}. Two of the three datasets were recorded at rest with eyes closed, and on the task dataset CABLE's advantage over MEL did not replicate. In later cohorts, accuracy ranged from 0.39 to 0.01 depending on the recording, and we cannot yet say which properties of a cohort determine it. Only seven regions were predicted, and whole-brain prediction was not tested. MEL was reimplemented from its description, and our implementation may differ from the authors'; NeuroBOLT was run with the defaults of its released code, and different training budgets or tuning could change its accuracy. CABLE was designed on 17 of the 22 subjects in the main dataset, and those subjects also appear in the confirmation sets; the five subjects never used in development and the two external datasets address this, but not completely. The ensemble's within-scan normalization is not strictly causal, and the alignment needs some seconds of recording before its first reference is available. The prespecified target of a $+0.12$ advantage over NeuroBOLT on the primary set was narrowly missed ($+0.110$), and the evaluation plan was time-stamped internally rather than registered publicly. Finally, every figure we report is a correlation within scans; it says nothing about whether absolute BOLD levels or differences between people can be predicted.
+
+%==========================================================================================================
+\section{Conclusion}
+
+Aligning each person's EEG to that person's own past, band by band, lets a simple linear model predict regional BOLD in unseen people more accurately than current deep networks, at a fraction of the computational cost and with no calibration data. The shared EEG--BOLD mapping at rest appears close to linear, and the error that remains is largely subject-specific. What the model captures is mostly state-related coupling, and its accuracy varies widely between recordings. Larger and more varied simultaneous datasets, task recordings and approaches that capture individual mappings are the natural next steps.
+
+%==========================================================================================================
+\section*{Data and code availability}
+
+All data used in this study are public: the NeuroBOLT dataset (released with \citealt{li2024neurobolt}; \url{https://huggingface.co/datasets/NeurdyLab/NeuroBOLT}) and OpenNeuro datasets ds003768 \citep{gu2023data} and ds000116 \citep{walz2013simultaneous} (\url{https://openneuro.org}). Code for every analysis in this paper, the evaluation plan with its amendments, per-split and per-subject results, the scripts that produce the figures and the reports of the later evaluations are available at \url{https://github.com/UnnatPar/CABLE}.
+
+\section*{Competing interests}
+
+All authors are affiliated with Presonance, a company that develops models of neural responses.
+
+\section*{Acknowledgments}
+
+We thank the authors of NeuroBOLT and of the ds003768 and ds000116 datasets for making their data and code public.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+%==========================================================================================================
+\clearpage
+\appendix
+\renewcommand{\thetable}{S\arabic{table}}
+\setcounter{table}{0}
+\section*{Supplementary information}
+
+\begin{table}[h]
+\centering
+\caption{\textbf{The 12 frozen CABLE members.} Family codes: cf, unaligned log spectra; cc, unaligned band covariances; ea, causal Euclidean alignment; fa, frequency-specific alignment (fa1, 1-Hz bins; s2, shrinkage $10^{-2}$, otherwise $10^{-3}$); rc, per-band Riemannian re-centering. The suffix gives the window length in seconds. Every member uses the readout described in Methods (running standardization, 0.002-Hz high-pass, PCA on training subjects, winsorization at $\pm 3$, lags of 1--30 bins, ridge with inner subject cross-validation).}
+\label{tab:members}
+\small
+\begin{tabular}{@{}rllc@{}}
+\toprule
+Member & Feature families & Aligned & PCA components \\
+\midrule
+1 & fa\_cf2 + rc\_cc7\_2 & yes & 40 \\
+2 & fa\_cf2 + ea\_cc7\_2 & yes & 40 \\
+3 & ea\_cf2 + rc\_cc7\_2 & yes & 40 \\
+4 & fa\_cf4 + rc\_cc7\_4 & yes & 40 \\
+5 & fa\_cf2 (shrinkage $10^{-2}$) & yes & 20 \\
+6 & ea\_cf2 + ea\_cc7\_2 & yes & 40 \\
+7 & fa1\_cf4 & yes & 25 \\
+8 & ea\_cf4 + ea\_cc7\_4 & yes & 40 \\
+9 & cf2 + cc7\_2 & no & 40 \\
+10 & cf4 + cc7\_4 & no & 40 \\
+11 & cf2 & no & 20 \\
+12 & cc7\_2 & no & 30 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{\textbf{Development log (selected entries).} Mean correlation in nested leave-one-subject-out cross-validation over the 17 development subjects. Entries after the frozen ensemble were explored after CABLE was frozen and changed nothing in it.}
+\label{tab:dev}
+\small
+\begin{tabular}{@{}lc@{}}
+\toprule
+Configuration & Development $r$ \\
+\midrule
+MEL-Ridge (reimplementation) & 0.311 \\
+MEL-MLP seed ensemble (reimplementation) & 0.324 \\
+Ridge on unaligned 2-s spectra (cf2) & 0.347 \\
+\quad + unaligned band covariances & 0.348 \\
+Causal Euclidean alignment, spectra & 0.366 \\
+Frequency-specific alignment, spectra (shrinkage $10^{-3}$ / $10^{-2}$) & 0.375 / 0.377 \\
+Frequency-specific alignment + re-centered band covariances & 0.386 \\
+Unaligned ensemble, 4 / 10 members & 0.378 / 0.383 \\
+\textbf{CABLE: 12-member ensemble (frozen)} & \textbf{0.405} \\
+\midrule
+Causal 0.01--0.15~Hz feature filter vs.\ 0.002~Hz high-pass (early ensemble) & 0.357 vs.\ 0.384 \\
+Gradient-boosted trees per region (alone) & 0.326--0.328 \\
+Stacking of members (same TR / with lags / across regions) & 0.405 / 0.395--0.397 / 0.386--0.396 \\
+LaBraM-base embeddings, causal 4-s or 8-s windows (alone) & 0.265--0.305 \\
+\quad LaBraM + aligned spectra & 0.356 \\
+Aperiodic exponent and offset (alone) & 0.281 \\
+Amplitude-envelope correlations (alone) & 0.176--0.182 \\
+CABLE + LaBraM members & 0.4064--0.4075 \\
+CABLE + all four extra families & 0.409 \\
+Individual-alpha-frequency-relative alignment & 0.345--0.367 \\
+Exponential forgetting of the reference & 0.364--0.371 \\
+Full re-centered cross-spectral matrices & 0.344 \\
+Aligned spectra + re-centering, with task data from another dataset & 0.361 \\
+Prior-centered per-scan calibration (POOLED reference 0.462--0.478) & 0.451--0.467 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{\textbf{Variants registered for separate reporting.} Mean correlation on the 20 fresh splits (C1b) and under leave-one-subject-out (C1a). The physiology variant adds two members built from electrocardiogram, electrooculogram and electromyogram channels, which NeuroBOLT and MEL do not use. The extra-data variants add all 64 ds003768 runs to every training set.}
+\label{tab:augmented}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Model & C1b & C1a \\
+\midrule
+CABLE (EEG only, data-matched; main result) & 0.410 & 0.438 \\
+CABLE + physiology members & 0.416 & 0.445 \\
+CABLE + ds003768 as extra training data & 0.413 & 0.443 \\
+MEL-MLP + ds003768 as extra training data & 0.363 & 0.387 \\
+MEL-Ridge + ds003768 as extra training data & 0.337 & 0.363 \\
+NeuroBOLT (reference) & 0.300 & 0.328 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Two pitfalls found during exploratory work.} Before the evaluation plan was written, an earlier version of our covariance features kept every channel not labeled as ocular, muscle or cardiac. In 17 scans this included the four carbon-wire-loop motion sensors, which then entered the average reference and every covariance coordinate; clean 26-channel covariances scored 0.324--0.329 in development against 0.366 for the contaminated version. Separately, zero-phase filtering of the raw EEG let features depend on up to about 1.6~s of later EEG. Both problems were removed before CABLE was designed: all of its features come from an explicit 26-channel allow-list and forward-only filters, and every feature family passes the future-perturbation test. We describe them because both are easy to introduce in simultaneous EEG--fMRI analyses and both inflate apparent accuracy.
+
+\end{document}

@@ -1,0 +1,440 @@
+\begin{thebibliography}{60}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Abraham et~al.(2014)Abraham, Pedregosa, Eickenberg,
+  et~al.]{abraham2014machine}
+Alexandre Abraham, Fabian Pedregosa, Michael Eickenberg, et~al.
+\newblock Machine learning for neuroimaging with scikit-learn.
+\newblock \emph{Frontiers in Neuroinformatics}, 8:\penalty0 14, 2014.
+
+\bibitem[Abreu et~al.(2018)Abreu, Leal, and Figueiredo]{abreu2018eeg}
+Rodolfo Abreu, Alberto Leal, and Patr{\'i}cia Figueiredo.
+\newblock {EEG}-informed {fMRI}: a review of data analysis methods.
+\newblock \emph{Frontiers in Human Neuroscience}, 12:\penalty0 29, 2018.
+
+\bibitem[Allen et~al.(2000)Allen, Josephs, and Turner]{allen2000method}
+Philip~J. Allen, Oliver Josephs, and Robert Turner.
+\newblock A method for removing imaging artifact from continuous {EEG} recorded
+  during functional {MRI}.
+\newblock \emph{NeuroImage}, 12\penalty0 (2):\penalty0 230--239, 2000.
+
+\bibitem[Arsigny et~al.(2006)Arsigny, Fillard, Pennec, and
+  Ayache]{arsigny2006log}
+Vincent Arsigny, Pierre Fillard, Xavier Pennec, and Nicholas Ayache.
+\newblock Log-{E}uclidean metrics for fast and simple calculus on diffusion
+  tensors.
+\newblock \emph{Magnetic Resonance in Medicine}, 56\penalty0 (2):\penalty0
+  411--421, 2006.
+
+\bibitem[Avants et~al.(2008)Avants, Epstein, Grossman, and
+  Gee]{avants2008symmetric}
+Brian~B. Avants, Charles~L. Epstein, Murray Grossman, and James~C. Gee.
+\newblock Symmetric diffeomorphic image registration with cross-correlation:
+  evaluating automated labeling of elderly and neurodegenerative brain.
+\newblock \emph{Medical Image Analysis}, 12\penalty0 (1):\penalty0 26--41,
+  2008.
+
+\bibitem[Barachant et~al.(2012)Barachant, Bonnet, Congedo, and
+  Jutten]{barachant2012multiclass}
+Alexandre Barachant, St{\'e}phane Bonnet, Marco Congedo, and Christian Jutten.
+\newblock Multiclass brain--computer interface classification by {R}iemannian
+  geometry.
+\newblock \emph{IEEE Transactions on Biomedical Engineering}, 59\penalty0
+  (4):\penalty0 920--928, 2012.
+
+\bibitem[Chang et~al.(2016)Chang, Leopold, Sch{\"o}lvinck, Mandelkow,
+  Picchioni, Liu, Ye, Turchi, and Duyn]{chang2016tracking}
+Catie Chang, David~A. Leopold, Marieke~L. Sch{\"o}lvinck, Hendrik Mandelkow,
+  Dante Picchioni, Xiao Liu, Frank~Q. Ye, Janita~N. Turchi, and Jeff~H. Duyn.
+\newblock Tracking brain arousal fluctuations with {fMRI}.
+\newblock \emph{Proceedings of the National Academy of Sciences}, 113\penalty0
+  (16):\penalty0 4518--4523, 2016.
+
+\bibitem[Ciric et~al.(2022)Ciric, Thompson, Lorenz,
+  et~al.]{ciric2022templateflow}
+Rastko Ciric, William~H. Thompson, Romy Lorenz, et~al.
+\newblock {TemplateFlow}: {FAIR}-sharing of multi-scale, multi-species brain
+  models.
+\newblock \emph{Nature Methods}, 19:\penalty0 1568--1571, 2022.
+
+\bibitem[Congedo et~al.(2017)Congedo, Barachant, and
+  Bhatia]{congedo2017riemannian}
+Marco Congedo, Alexandre Barachant, and Rajendra Bhatia.
+\newblock {R}iemannian geometry for {EEG}-based brain-computer interfaces; a
+  primer and a review.
+\newblock \emph{Brain-Computer Interfaces}, 4\penalty0 (3):\penalty0 155--174,
+  2017.
+
+\bibitem[Dadi et~al.(2020)Dadi, Varoquaux, Machlouzarides-Shalit,
+  et~al.]{dadi2020fine}
+Kamalaker Dadi, Ga{\"e}l Varoquaux, Antonia Machlouzarides-Shalit, et~al.
+\newblock Fine-grain atlases of functional modes for {fMRI} analysis.
+\newblock \emph{NeuroImage}, 221:\penalty0 117126, 2020.
+
+\bibitem[de~Munck et~al.(2007)de~Munck, Gon{\c{c}}alves, Huijboom,
+  et~al.]{demunck2007hemodynamic}
+Jan~C. de~Munck, Sonia~I. Gon{\c{c}}alves, L.~Huijboom, et~al.
+\newblock The hemodynamic response of the alpha rhythm: an {EEG}/{fMRI} study.
+\newblock \emph{NeuroImage}, 35\penalty0 (3):\penalty0 1142--1151, 2007.
+
+\bibitem[Efron and Tibshirani(1993)]{efron1993introduction}
+Bradley Efron and Robert~J. Tibshirani.
+\newblock \emph{An Introduction to the Bootstrap}.
+\newblock Chapman \& Hall, New York, 1993.
+
+\bibitem[Falahpour et~al.(2018)Falahpour, Chang, Wong, and
+  Liu]{falahpour2018template}
+Maryam Falahpour, Catie Chang, Chi~Wah Wong, and Thomas~T. Liu.
+\newblock Template-based prediction of vigilance fluctuations in resting-state
+  {fMRI}.
+\newblock \emph{NeuroImage}, 174:\penalty0 317--327, 2018.
+
+\bibitem[Goldman et~al.(2002)Goldman, Stern, Engel, and
+  Cohen]{goldman2002simultaneous}
+Robin~I. Goldman, John~M. Stern, Jerome Engel, and Mark~S. Cohen.
+\newblock Simultaneous {EEG} and {fMRI} of the alpha rhythm.
+\newblock \emph{NeuroReport}, 13\penalty0 (18):\penalty0 2487--2492, 2002.
+
+\bibitem[Gramfort et~al.(2013)Gramfort, Luessi, Larson,
+  et~al.]{gramfort2013meg}
+Alexandre Gramfort, Martin Luessi, Eric Larson, et~al.
+\newblock {MEG} and {EEG} data analysis with {MNE-Python}.
+\newblock \emph{Frontiers in Neuroscience}, 7:\penalty0 267, 2013.
+
+\bibitem[Gu et~al.(2022)Gu, Han, Sainburg, Schade, Buxton, Duyn, and
+  Liu]{gu2022orderly}
+Yameng Gu, Feng Han, Lucas~E. Sainburg, Margeaux~M. Schade, Orfeu~M. Buxton,
+  Jeff~H. Duyn, and Xiao Liu.
+\newblock An orderly sequence of autonomic and neural events at transient
+  arousal changes.
+\newblock \emph{NeuroImage}, 264:\penalty0 119720, 2022.
+\newblock \doi{10.1016/j.neuroimage.2022.119720}.
+
+\bibitem[Gu et~al.(2023)Gu, Sainburg, Han, and Liu]{gu2023data}
+Yameng Gu, Lucas~E. Sainburg, Feng Han, and Xiao Liu.
+\newblock Simultaneous {EEG} and functional {MRI} data during rest and sleep
+  from humans.
+\newblock \emph{Data in Brief}, 48:\penalty0 109059, 2023.
+\newblock \doi{10.1016/j.dib.2023.109059}.
+
+\bibitem[Handwerker et~al.(2004)Handwerker, Ollinger, and
+  D'Esposito]{handwerker2004variation}
+Daniel~A. Handwerker, John~M. Ollinger, and Mark D'Esposito.
+\newblock Variation of {BOLD} hemodynamic responses across subjects and brain
+  regions and their effects on statistical analyses.
+\newblock \emph{NeuroImage}, 21\penalty0 (4):\penalty0 1639--1651, 2004.
+
+\bibitem[He and Wu(2020)]{he2020transfer}
+He~He and Dongrui Wu.
+\newblock Transfer learning for brain--computer interfaces: a {E}uclidean space
+  data alignment approach.
+\newblock \emph{IEEE Transactions on Biomedical Engineering}, 67\penalty0
+  (2):\penalty0 399--410, 2020.
+
+\bibitem[He et~al.(2020)He, Kong, Holmes, et~al.]{he2020deep}
+Tong He, Ru~Kong, Avram~J. Holmes, et~al.
+\newblock Deep neural networks and kernel regression achieve comparable
+  accuracies for functional connectivity prediction of behavior and
+  demographics.
+\newblock \emph{NeuroImage}, 206:\penalty0 116276, 2020.
+
+\bibitem[Hoerl and Kennard(1970)]{hoerl1970ridge}
+Arthur~E. Hoerl and Robert~W. Kennard.
+\newblock Ridge regression: biased estimation for nonorthogonal problems.
+\newblock \emph{Technometrics}, 12\penalty0 (1):\penalty0 55--67, 1970.
+
+\bibitem[Huster et~al.(2012)Huster, Debener, Eichele, and
+  Herrmann]{huster2012methods}
+Ren{\'e}~J. Huster, Stefan Debener, Tom Eichele, and Christoph~S. Herrmann.
+\newblock Methods for simultaneous {EEG}-{fMRI}: an introductory review.
+\newblock \emph{Journal of Neuroscience}, 32\penalty0 (18):\penalty0
+  6053--6060, 2012.
+
+\bibitem[Jiang et~al.(2024)Jiang, Zhao, and Lu]{jiang2024labram}
+Wei-Bang Jiang, Li-Ming Zhao, and Bao-Liang Lu.
+\newblock Large brain model for learning generic representations with
+  tremendous {EEG} data in {BCI}.
+\newblock In \emph{International Conference on Learning Representations}, 2024.
+
+\bibitem[Jorge et~al.(2014)Jorge, van~der Zwaag, and Figueiredo]{jorge2014eeg}
+Jo{\~a}o Jorge, Wietske van~der Zwaag, and Patr{\'i}cia Figueiredo.
+\newblock {EEG}-{fMRI} integration for the study of human brain function.
+\newblock \emph{NeuroImage}, 102:\penalty0 24--34, 2014.
+
+\bibitem[Kapoor and Narayanan(2023)]{kapoor2023leakage}
+Sayash Kapoor and Arvind Narayanan.
+\newblock Leakage and the reproducibility crisis in machine-learning-based
+  science.
+\newblock \emph{Patterns}, 4\penalty0 (9):\penalty0 100804, 2023.
+
+\bibitem[Ke et~al.(2017)Ke, Meng, Finley, Wang, Chen, Ma, Ye, and
+  Liu]{ke2017lightgbm}
+Guolin Ke, Qi~Meng, Thomas Finley, Taifeng Wang, Wei Chen, Weidong Ma, Qiwei
+  Ye, and Tie-Yan Liu.
+\newblock {LightGBM}: A highly efficient gradient boosting decision tree.
+\newblock In \emph{Advances in Neural Information Processing Systems},
+  volume~30, 2017.
+
+\bibitem[Keynan et~al.(2019)Keynan, Cohen, Jackont,
+  et~al.]{keynan2019electrical}
+Jackob~N. Keynan, Avihay Cohen, Gilan Jackont, et~al.
+\newblock Electrical fingerprint of the amygdala guides neurofeedback training
+  for stress resilience.
+\newblock \emph{Nature Human Behaviour}, 3:\penalty0 63--73, 2019.
+
+\bibitem[Kovalev et~al.(2022)Kovalev, Mikheev, and Ossadtchi]{kovalev2022fmri}
+Alexander Kovalev, Ilia Mikheev, and Alexei Ossadtchi.
+\newblock {fMRI} from {EEG} is only deep learning away: the use of
+  interpretable {DL} to unravel {EEG}-{fMRI} relationships, 2022.
+\newblock arXiv:2211.02024.
+
+\bibitem[Laufs et~al.(2003)Laufs, Krakow, Sterzer,
+  et~al.]{laufs2003electroencephalographic}
+Helmut Laufs, Karsten Krakow, Philipp Sterzer, et~al.
+\newblock Electroencephalographic signatures of attentional and cognitive
+  default modes in spontaneous brain activity fluctuations at rest.
+\newblock \emph{Proceedings of the National Academy of Sciences}, 100\penalty0
+  (19):\penalty0 11053--11058, 2003.
+
+\bibitem[Li et~al.(2024)Li, Lou, Xu, Zhang, Wang, Englot, Kolouri, Moyer,
+  Bayrak, and Chang]{li2024neurobolt}
+Yamin Li, Ange Lou, Ziyuan Xu, Shengchao Zhang, Shiyu Wang, Dario~J. Englot,
+  Soheil Kolouri, Daniel Moyer, Roza~G. Bayrak, and Catie Chang.
+\newblock {NeuroBOLT}: Resting-state {EEG}-to-{fMRI} synthesis with
+  multi-dimensional feature mapping.
+\newblock In \emph{Advances in Neural Information Processing Systems},
+  volume~37, 2024.
+\newblock arXiv:2410.05341.
+
+\bibitem[Li et~al.(2026{\natexlab{a}})Li, Lou, Li, Wang, Pourmotabbed, Xu,
+  Zhang, Englot, Kolouri, Moyer, Bayrak, and Chang]{li2026unebolt}
+Yamin Li, Ange Lou, Chang Li, Shiyu Wang, Haatef Pourmotabbed, Ziyuan Xu,
+  Shengchao Zhang, Dario~J. Englot, Soheil Kolouri, Daniel Moyer, Roza~G.
+  Bayrak, and Catie Chang.
+\newblock {UnEBOLT}: A unified model for {EEG}-to-{BOLD} translation and
+  functional connectivity reconstruction.
+\newblock In \emph{Proceedings of the 9th International Conference on Medical
+  Imaging with Deep Learning}, volume 315 of \emph{Proceedings of Machine
+  Learning Research}, pages 2338--2351, 2026{\natexlab{a}}.
+
+\bibitem[Li et~al.(2026{\natexlab{b}})Li, Wang, Li, Lou, Pourmotabbed, Goodale,
+  Englot, Moyer, Bayrak, and Chang]{li2026unifs}
+Yamin Li, Shiyu Wang, Chang Li, Ange Lou, Haatef Pourmotabbed, Sarah Goodale,
+  Dario~J. Englot, Daniel Moyer, Roza~G. Bayrak, and Catie Chang.
+\newblock Mind the state: Towards unified, context-aware {EEG}-to-{fMRI}
+  synthesis.
+\newblock In \emph{Proceedings of the 43rd International Conference on Machine
+  Learning}, volume 306 of \emph{Proceedings of Machine Learning Research},
+  pages 70744--70768, 2026{\natexlab{b}}.
+
+\bibitem[Lioi et~al.(2020)Lioi, Cury, Perronnet, Mano, Bannier, L{\'e}cuyer,
+  et~al.]{lioi2020simultaneous}
+Giulia Lioi, Claire Cury, Lorraine Perronnet, Marsel Mano, Elise Bannier,
+  Anatole L{\'e}cuyer, et~al.
+\newblock Simultaneous {EEG}-{fMRI} during a neurofeedback task, a brain
+  imaging dataset for multimodal data integration.
+\newblock \emph{Scientific Data}, 7:\penalty0 173, 2020.
+\newblock \doi{10.1038/s41597-020-0498-3}.
+
+\bibitem[Liu et~al.(2026)Liu, Yan, Yin, Li, and Zhang]{liu2026mel}
+Xiangyu Liu, Zeting Yan, Zhitong Yin, Boyang Li, and Xi~Zhang.
+\newblock {MEL}: Coordinate-preserving {EEG} tokenization for {fMRI}
+  translation, 2026.
+\newblock arXiv:2608.29304, version 2.
+
+\bibitem[Liu et~al.(2018)Liu, de~Zwart, Sch{\"o}lvinck, Chang, Ye, Leopold, and
+  Duyn]{liu2018subcortical}
+Xiao Liu, Jacco~A. de~Zwart, Marieke~L. Sch{\"o}lvinck, Catie Chang, Frank~Q.
+  Ye, David~A. Leopold, and Jeff~H. Duyn.
+\newblock Subcortical evidence for a contribution of arousal to {fMRI} studies
+  of brain activity.
+\newblock \emph{Nature Communications}, 9:\penalty0 395, 2018.
+
+\bibitem[Liu et~al.(2022)Liu, Tu, and Sajda]{liu2022transcoding}
+Xueqing Liu, Tao Tu, and Paul Sajda.
+\newblock Inferring latent neural sources via deep transcoding of
+  simultaneously acquired {EEG} and {fMRI}, 2022.
+\newblock arXiv:2212.02226.
+
+\bibitem[Logothetis et~al.(2001)Logothetis, Pauls, Augath, Trinath, and
+  Oeltermann]{logothetis2001neurophysiological}
+Nikos~K. Logothetis, Jon Pauls, Mark Augath, Torsten Trinath, and Axel
+  Oeltermann.
+\newblock Neurophysiological investigation of the basis of the {fMRI} signal.
+\newblock \emph{Nature}, 412:\penalty0 150--157, 2001.
+
+\bibitem[Mantini et~al.(2007)Mantini, Perrucci, Del~Gratta, Romani, and
+  Corbetta]{mantini2007electrophysiological}
+Dante Mantini, Mauro~G. Perrucci, Cosimo Del~Gratta, Gian~L. Romani, and
+  Maurizio Corbetta.
+\newblock Electrophysiological signatures of resting state networks in the
+  human brain.
+\newblock \emph{Proceedings of the National Academy of Sciences}, 104\penalty0
+  (32):\penalty0 13170--13175, 2007.
+
+\bibitem[Markiewicz et~al.(2021)Markiewicz, Gorgolewski, Feingold,
+  et~al.]{markiewicz2021openneuro}
+Christopher~J. Markiewicz, Krzysztof~J. Gorgolewski, Franklin Feingold, et~al.
+\newblock The {OpenNeuro} resource for sharing of neuroscience data.
+\newblock \emph{eLife}, 10:\penalty0 e71774, 2021.
+
+\bibitem[Meir-Hasson et~al.(2014)Meir-Hasson, Kinreich, Podlipsky, Hendler, and
+  Intrator]{meirhasson2014eeg}
+Yehudit Meir-Hasson, Sivan Kinreich, Ilana Podlipsky, Talma Hendler, and Nathan
+  Intrator.
+\newblock An {EEG} finger-print of {fMRI} deep regional activation.
+\newblock \emph{NeuroImage}, 102:\penalty0 128--141, 2014.
+
+\bibitem[Mellot et~al.(2023)Mellot, Collas, Rodrigues, Engemann, and
+  Gramfort]{mellot2023harmonizing}
+Apolline Mellot, Antoine Collas, Pedro L.~C. Rodrigues, Denis Engemann, and
+  Alexandre Gramfort.
+\newblock Harmonizing and aligning {M/EEG} datasets with covariance-based
+  techniques to enhance predictive regression modeling.
+\newblock \emph{Imaging Neuroscience}, 1, 2023.
+\newblock \doi{10.1162/imag_a_00040}.
+
+\bibitem[Moosmann et~al.(2003)Moosmann, Ritter, Krastel,
+  et~al.]{moosmann2003correlates}
+Matthias Moosmann, Petra Ritter, Ina Krastel, et~al.
+\newblock Correlates of alpha rhythm in functional magnetic resonance imaging
+  and near infrared spectroscopy.
+\newblock \emph{NeuroImage}, 20\penalty0 (1):\penalty0 145--158, 2003.
+
+\bibitem[Niazy et~al.(2005)Niazy, Beckmann, Iannetti, Brady, and
+  Smith]{niazy2005removal}
+Rami~K. Niazy, Christian~F. Beckmann, Gian~D. Iannetti, J.~Michael Brady, and
+  Stephen~M. Smith.
+\newblock Removal of {FMRI} environment artifacts from {EEG} data using optimal
+  basis sets.
+\newblock \emph{NeuroImage}, 28\penalty0 (3):\penalty0 720--737, 2005.
+
+\bibitem[Nichols and Holmes(2002)]{nichols2002nonparametric}
+Thomas~E. Nichols and Andrew~P. Holmes.
+\newblock Nonparametric permutation tests for functional neuroimaging: a primer
+  with examples.
+\newblock \emph{Human Brain Mapping}, 15\penalty0 (1):\penalty0 1--25, 2002.
+
+\bibitem[Nunez and Srinivasan(2006)]{nunez2006electric}
+Paul~L. Nunez and Ramesh Srinivasan.
+\newblock \emph{Electric Fields of the Brain: The Neurophysics of {EEG}}.
+\newblock Oxford University Press, New York, 2 edition, 2006.
+
+\bibitem[Ogawa et~al.(1990)Ogawa, Lee, Kay, and Tank]{ogawa1990brain}
+Seiji Ogawa, Tso-Ming Lee, Alan~R. Kay, and David~W. Tank.
+\newblock Brain magnetic resonance imaging with contrast dependent on blood
+  oxygenation.
+\newblock \emph{Proceedings of the National Academy of Sciences}, 87\penalty0
+  (24):\penalty0 9868--9872, 1990.
+
+\bibitem[Perrin et~al.(1989)Perrin, Pernier, Bertrand, and
+  Echallier]{perrin1989spherical}
+F.~Perrin, J.~Pernier, O.~Bertrand, and J.~F. Echallier.
+\newblock Spherical splines for scalp potential and current density mapping.
+\newblock \emph{Electroencephalography and Clinical Neurophysiology},
+  72\penalty0 (2):\penalty0 184--187, 1989.
+
+\bibitem[Poldrack et~al.(2020)Poldrack, Huckins, and
+  Varoquaux]{poldrack2020establishment}
+Russell~A. Poldrack, Grace Huckins, and Ga{\"e}l Varoquaux.
+\newblock Establishment of best practices for evidence for prediction: a
+  review.
+\newblock \emph{JAMA Psychiatry}, 77\penalty0 (5):\penalty0 534--540, 2020.
+
+\bibitem[Power et~al.(2012)Power, Barnes, Snyder, Schlaggar, and
+  Petersen]{power2012spurious}
+Jonathan~D. Power, Kelly~A. Barnes, Abraham~Z. Snyder, Bradley~L. Schlaggar,
+  and Steven~E. Petersen.
+\newblock Spurious but systematic correlations in functional connectivity {MRI}
+  networks arise from subject motion.
+\newblock \emph{NeuroImage}, 59\penalty0 (3):\penalty0 2142--2154, 2012.
+
+\bibitem[Ritter and Villringer(2006)]{ritter2006simultaneous}
+Petra Ritter and Arno Villringer.
+\newblock Simultaneous {EEG}-{fMRI}.
+\newblock \emph{Neuroscience \& Biobehavioral Reviews}, 30\penalty0
+  (6):\penalty0 823--838, 2006.
+
+\bibitem[Rodrigues et~al.(2019)Rodrigues, Jutten, and
+  Congedo]{rodrigues2019riemannian}
+Pedro L.~C. Rodrigues, Christian Jutten, and Marco Congedo.
+\newblock {R}iemannian {P}rocrustes analysis: transfer learning for
+  brain--computer interfaces.
+\newblock \emph{IEEE Transactions on Biomedical Engineering}, 66\penalty0
+  (8):\penalty0 2390--2401, 2019.
+
+\bibitem[Sabbagh et~al.(2020)Sabbagh, Ablin, Varoquaux, Gramfort, and
+  Engemann]{sabbagh2020predictive}
+David Sabbagh, Pierre Ablin, Ga{\"e}l Varoquaux, Alexandre Gramfort, and
+  Denis~A. Engemann.
+\newblock Predictive regression modeling with {MEG}/{EEG}: from source power to
+  signals and cognitive states.
+\newblock \emph{NeuroImage}, 222:\penalty0 116893, 2020.
+
+\bibitem[Schulz et~al.(2020)Schulz, Yeo, Vogelstein,
+  et~al.]{schulz2020different}
+Marc-Andre Schulz, B.~T.~Thomas Yeo, Joshua~T. Vogelstein, et~al.
+\newblock Different scaling of linear models and deep learning in {UKBiobank}
+  brain images versus machine-learning datasets.
+\newblock \emph{Nature Communications}, 11:\penalty0 4238, 2020.
+
+\bibitem[Telesford et~al.(2023)Telesford, Gonzalez-Moreira, Xu, Tian,
+  et~al.]{telesford2023natview}
+Qawi~K. Telesford, Eduardo Gonzalez-Moreira, Ting Xu, Yiwen Tian, et~al.
+\newblock An open-access dataset of naturalistic viewing using simultaneous
+  {EEG}-{fMRI}.
+\newblock \emph{Scientific Data}, 10:\penalty0 554, 2023.
+\newblock \doi{10.1038/s41597-023-02458-8}.
+
+\bibitem[van~der Meer et~al.(2016)van~der Meer, Pampel, Van~Someren, Ramautar,
+  van~der Werf, Gomez-Herrero, Lepsien, Hellrung, Hinrichs, M{\"o}ller, and
+  Walter]{vandermeer2016carbon}
+Johan~N. van~der Meer, Andr{\'e} Pampel, Eus J.~W. Van~Someren, Jennifer~R.
+  Ramautar, Ysbrand~D. van~der Werf, German Gomez-Herrero, J{\"o}ran Lepsien,
+  Lydia Hellrung, Hermann Hinrichs, Harald~E. M{\"o}ller, and Martin Walter.
+\newblock Carbon-wire loop based artifact correction outperforms
+  post-processing {EEG}/{fMRI} corrections: a validation of a real-time
+  simultaneous {EEG}/{fMRI} correction method.
+\newblock \emph{NeuroImage}, 125:\penalty0 880--894, 2016.
+\newblock \doi{10.1016/j.neuroimage.2015.10.064}.
+
+\bibitem[Varoquaux(2018)]{varoquaux2018cross}
+Ga{\"e}l Varoquaux.
+\newblock Cross-validation failure: small sample sizes lead to large error
+  bars.
+\newblock \emph{NeuroImage}, 180:\penalty0 68--77, 2018.
+
+\bibitem[Vorwerk et~al.(2014)Vorwerk, Cho, Rampp, et~al.]{vorwerk2014guideline}
+Johannes Vorwerk, Jae-Hyun Cho, Stefan Rampp, et~al.
+\newblock A guideline for head volume conductor modeling in {EEG} and {MEG}.
+\newblock \emph{NeuroImage}, 100:\penalty0 590--607, 2014.
+
+\bibitem[Walz et~al.(2013)Walz, Goldman, Carapezza, Muraskin, Brown, and
+  Sajda]{walz2013simultaneous}
+Jennifer~M. Walz, Robin~I. Goldman, Michael Carapezza, Jordan Muraskin,
+  Truman~R. Brown, and Paul Sajda.
+\newblock Simultaneous {EEG}-{fMRI} reveals temporal evolution of coupling
+  between supramodal cortical attention networks and the brainstem.
+\newblock \emph{Journal of Neuroscience}, 33\penalty0 (49):\penalty0
+  19212--19222, 2013.
+
+\bibitem[Wong et~al.(2013)Wong, Olafsson, Tal, and Liu]{wong2013amplitude}
+Chi~Wah Wong, Valur Olafsson, Omer Tal, and Thomas~T. Liu.
+\newblock The amplitude of the resting-state {fMRI} global signal is related to
+  {EEG} vigilance measures.
+\newblock \emph{NeuroImage}, 83:\penalty0 983--990, 2013.
+
+\bibitem[Zanini et~al.(2018)Zanini, Congedo, Jutten, Said, and
+  Berthoumieu]{zanini2018transfer}
+Paolo Zanini, Marco Congedo, Christian Jutten, Salem Said, and Yannick
+  Berthoumieu.
+\newblock Transfer learning: a {R}iemannian geometry framework with
+  applications to brain--computer interfaces.
+\newblock \emph{IEEE Transactions on Biomedical Engineering}, 65\penalty0
+  (5):\penalty0 1107--1116, 2018.
+
+\end{thebibliography}
