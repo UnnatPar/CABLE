@@ -83,7 +83,7 @@ and includes zero in the two smallest (8 and 10 people), and only the 32-person 
 
 ## Scope and limits from later bridge experiments (BRIDGE-010 to 013)
 
-These later EEG-fMRI experiments (Guhan Venkatachalapathi, October 2026) did not produce a better CABLE.
+These later EEG-fMRI experiments (Guhan Venkat, October 2026) did not produce a better CABLE.
 They are included so the results above are read in context. Reports, protocols and machine-readable
 summaries are in [`followup/bridge_limits/`](followup/bridge_limits/).
 

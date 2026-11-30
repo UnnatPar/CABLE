@@ -1,6 +1,6 @@
 # CABLE: full paper
 
-- `CABLE_full_paper.pdf`: the manuscript.
+- `CABLE_full_paper.pdf`: the manuscript (pdfLaTeX build of the source below, as arXiv compiles it).
 - `main.tex`, `refs.bib`, `main.bbl`, `figures/`: LaTeX source (compiles with pdfLaTeX; `main.bbl` is included so BibTeX is optional).
 - `collect_paper_data.py`: gathers every number the paper reports from the committed result files into `paper_data.json`.
   The subject-level analysis of the 20 fresh splits also needs NeuroBOLT's per-split predictions
@@ -21,7 +21,8 @@ Where each number comes from:
 | Data efficiency | `experiments/bridge009/results/data_efficiency.json` |
 | Oracle timing shift | `experiments/bridge009/results/shift_diag.json` |
 | Per-region accuracy, within- vs cross-subject | `figures/fig_data.json` |
-| fMRI to EEG, leave one subject out and controls | `experiments/reverse_controls/reverse_controls.json`, `experiments/bridge008/results/reverse_nb_loso.json` |
+| fMRI to EEG, leave one subject out and controls | `experiments/reverse_controls/reverse_controls.json` |
+| fMRI to EEG, network averages vs DiFuMo regions (earlier run) | `experiments/bridge008/results/reverse_nb_loso.json` |
 | fMRI to EEG benchmark | `experiments/bridge010/results/b10_summary.json` |
 | Reproduction and later evaluations | `FOLLOWUP.md`, `followup/` |
 | Methods | `protocols/BRIDGE_009_PROTOCOL.md` (amendments A1-A12), `followup/bridge_limits/BRIDGE_010_PROTOCOL.md`, code in `experiments/` |

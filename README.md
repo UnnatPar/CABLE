@@ -4,20 +4,20 @@ CABLE (Causal Alignment of Band-Limited EEG) aligns each subject's EEG to its ow
 
 SUBMITTED [COSYNE 2027]
 
-**Full paper (arXiv preprint):** [`paper/full/CABLE_full_paper.pdf`](paper/full/CABLE_full_paper.pdf), with its LaTeX source,
+**Full paper (preprint):** [`paper/full/CABLE_full_paper.pdf`](paper/full/CABLE_full_paper.pdf), with its LaTeX source,
 figure scripts and the data behind every number in [`paper/full/`](paper/full/).
 **COSYNE abstract:** [`paper/CABLE_COSYNE2027.pdf`](paper/CABLE_COSYNE2027.pdf)
 
 The full paper adds what the abstract left out: a second external dataset (ds000116, an oddball task, where CABLE still
 beats NeuroBOLT but ties MEL), NeuroBOLT's intra-scan protocol, subject-level statistics for the fresh splits, the
-registered fMRI-to-EEG benchmark (where deep models are 0.01-0.03 better), the development log including nulls, and the
+registered fMRI-to-EEG benchmark (where nonlinear networks are 0.01-0.03 better), the development log including nulls, and the
 follow-up evaluations summarized below. The evaluation plan and its amendments are in [`protocols/`](protocols/).
 
 ## Figures
 
 ![Figure 1](figures/figure1.png)
 
-**Figure 1.** **A** CABLE (schematic; traces illustrative). Step 3 aligns each subject's EEG to itself using past samples only, so one linear projection serves all subjects. **B** Prespecified comparisons on new subjects and a new site (bars: mean r; dots: individual splits, held-out subjects or external participants). **C** Accuracy per ROI, leaving one subject out (22 subjects, 29 scans).
+**Figure 1.** **A** CABLE (schematic; traces illustrative). Step 3 normalizes each subject's EEG against that subject's own past samples, so one linear projection serves all subjects. **B** Prespecified comparisons on new subjects and a new site (bars: mean r; dots: individual splits, held-out subjects or external participants). **C** Accuracy per ROI, leaving one subject out (22 subjects, 29 scans).
 
 ![Figure 2](figures/figure2.png)
 
